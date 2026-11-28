@@ -4,8 +4,11 @@
 
 #pragma once
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <stdexcept>
 #include <tuple>
 #include <vector>
 
@@ -131,6 +134,8 @@ class DifferentialSLP : public TSLP {
   //  - RestoreBaseGrammar: install a cached base grammar + scalars (skips RePair).
   //  - FinishCompute: steps 3-6 (span sums + samples + field containers).
   std::vector<std::size_t> BuildBaseGrammar(const sdsl::int_vector<>& da);
+  // t_symbol_limit: the largest symbol RePair takes (INT_MAX); smaller only in tests, to reach the dense path.
+  std::vector<std::size_t> BuildBaseGrammar(const sdsl::int_vector<>& da, uint64_t t_symbol_limit);
   void RestoreBaseGrammar(const TSLP& base, std::size_t seq_size, uint64_t diff_base_seq);
   void FinishCompute(uint32_t block_size, const std::vector<std::size_t>& compact_seq);
 
@@ -183,33 +188,73 @@ template <typename TSLP, typename TRoots, typename TSpanSums, typename TSamples,
 std::vector<std::size_t>
 DifferentialSLP<TSLP, TRoots, TSpanSums, TSamples, TSampleRootsPos, TBV>::BuildBaseGrammar(
     const sdsl::int_vector<>& da) {
+  return BuildBaseGrammar(da, std::numeric_limits<int>::max());
+}
+
+template <typename TSLP, typename TRoots, typename TSpanSums, typename TSamples, typename TSampleRootsPos, typename TBV>
+std::vector<std::size_t>
+DifferentialSLP<TSLP, TRoots, TSpanSums, TSamples, TSampleRootsPos, TBV>::BuildBaseGrammar(
+    const sdsl::int_vector<>& da, uint64_t t_symbol_limit) {
   const auto n = da.size();
   seq_size_ = n;
 
-  // 1. Compute diff-encoded DA: diff_da[0] = da[0] + diff_base_seq_; diff_da[i] = da[i]-da[i-1]+diff_base_seq_
-  int min_diff = 0;
-  for (std::size_t i = 1; i < n; ++i) {
-    int diff = static_cast<int>(da[i]) - static_cast<int>(da[i - 1]);
-    if (diff < min_diff)
-      min_diff = diff;
-  }
-  diff_base_seq_ = (min_diff < 0) ? static_cast<uint64_t>(-min_diff) : 0;
-
-  std::vector<int> diff_da(n);
-  diff_da[0] = static_cast<int>(da[0]) + static_cast<int>(diff_base_seq_);
+  // 1. The differences shifted to be non-negative: symbol[0] = da[0] + base, symbol[i] = da[i] - da[i-1] + base,
+  //    base = diff_base_seq_ = -(least difference). Over a suffix array they reach about 2n.
+  int64_t min_diff = 0;
   for (std::size_t i = 1; i < n; ++i)
-    diff_da[i] = static_cast<int>(da[i]) - static_cast<int>(da[i - 1]) + static_cast<int>(diff_base_seq_);
+    min_diff = std::min(min_diff, static_cast<int64_t>(da[i]) - static_cast<int64_t>(da[i - 1]));
+  diff_base_seq_ = static_cast<uint64_t>(-min_diff);
+  auto symbol = [&da, this](std::size_t i) -> uint64_t {
+    return (i == 0 ? da[0] : da[i] - da[i - 1]) + diff_base_seq_;  // modulo 2^64, then non-negative
+  };
+  uint64_t max_symbol = 0;
+  for (std::size_t i = 0; i < n; ++i)
+    max_symbol = std::max(max_symbol, symbol(i));
 
-  // 2. Build non-CNF SLP from diff_da directly into TSLP base
+  // 2. RePair into the TSLP base. RePair takes int symbols and numbers its rules after the largest one (at most
+  //    n/2 rules), so the symbols and the rules must fit below t_symbol_limit (INT_MAX). When they do not, RePair
+  //    runs over the ranks of the symbols among the distinct ones and the grammar is mapped back, terminals to
+  //    their symbols and rules after the largest symbol: the grammar stored is the same kind either way. Only
+  //    then, so the grammars of the collections that fit are unchanged.
   std::vector<std::size_t> compact_seq;
-  {
+  std::vector<int> seq(n);
+  if (max_symbol + 1 + n / 2 <= t_symbol_limit) {
+    for (std::size_t i = 0; i < n; ++i)
+      seq[i] = static_cast<int>(symbol(i));
     grammar::RePairEncoder<false> encoder;
     auto wrapper = grammar::BuildSLPWrapper(static_cast<TSLP&>(*this));
-    auto report_c_seq = [&compact_seq](const auto& v) {
-      compact_seq.emplace_back(v);
-    };
-    encoder.Encode(diff_da.begin(), diff_da.end(), wrapper, report_c_seq);
+    auto report_c_seq = [&compact_seq](const auto& v) { compact_seq.emplace_back(v); };
+    encoder.Encode(seq.begin(), seq.end(), wrapper, report_c_seq);
+    return compact_seq;
   }
+
+  std::vector<uint64_t> symbols(n);
+  for (std::size_t i = 0; i < n; ++i)
+    symbols[i] = symbol(i);
+  std::sort(symbols.begin(), symbols.end());
+  symbols.erase(std::unique(symbols.begin(), symbols.end()), symbols.end());
+  symbols.shrink_to_fit();
+  const uint64_t sigma = symbols.size();  // ranks 0..sigma-1, RePair's rules from sigma on
+  if (sigma + n / 2 > t_symbol_limit)
+    throw std::length_error("DifferentialSLP: more distinct differences than RePair's int symbols hold");
+  for (std::size_t i = 0; i < n; ++i)
+    seq[i] = static_cast<int>(std::lower_bound(symbols.begin(), symbols.end(), symbol(i)) - symbols.begin());
+
+  auto& slp = static_cast<TSLP&>(*this);
+  auto to_var = [&symbols, sigma, max_symbol](int t_var) -> uint64_t {
+    const auto v = static_cast<uint64_t>(t_var);
+    return v < sigma ? symbols[v] : v - sigma + max_symbol + 1;
+  };
+  struct MapBack {
+    TSLP& slp;
+    const decltype(to_var)& map;
+    uint64_t max_symbol;
+    void operator()(int /*sigma*/) { slp.Reset(max_symbol); }
+    void operator()(int t_left, int t_right, int t_length) { slp.AddRule(map(t_left), map(t_right), t_length); }
+  } wrapper{slp, to_var, max_symbol};
+  auto report_c_seq = [&compact_seq, &to_var](const auto& v) { compact_seq.emplace_back(to_var(v)); };
+  grammar::RePairEncoder<false> encoder;
+  encoder.Encode(seq.begin(), seq.end(), wrapper, report_c_seq);
   return compact_seq;
 }
 
