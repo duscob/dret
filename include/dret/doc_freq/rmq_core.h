@@ -100,7 +100,11 @@ class ReversedView : public FieldsComponent<ReversedView<TBackend, TStorage, t_w
     for (std::size_t j = t_b; j < t_e; ++j) t_report((*this)(j));
   }
 
-  // In order of the reversed positions: the backend's range read forward, then walked backwards.
+  // In order of the reversed positions: the backend's range read backwards, in chunks of doubling length
+  // from its right end, each read forward and then walked backwards. A visit that stops early decodes at
+  // most about twice what it reads -- the listing cores stop after one or two documents of a run (the
+  // marker stop, CILCP's peek), and a run of CILCP can span a whole document's occurrences -- and one
+  // that reads to the end decodes each position once, in O(log) backend calls.
   template <typename F>
   void ExpandUntil(std::size_t t_b, std::size_t t_e, F&& t_f) const {
     if (t_b >= t_e) return;
@@ -109,15 +113,25 @@ class ReversedView : public FieldsComponent<ReversedView<TBackend, TStorage, t_w
       ++t_b;
       if (t_b >= t_e) return;
     }
+    const std::size_t lo = Original(t_e - 1);
+    std::size_t hi = Original(t_b) + 1;
     std::vector<std::size_t> docs;
-    docs.reserve(t_e - t_b);
-    backend_->ExpandUntil(Original(t_e - 1), Original(t_b) + 1, [&docs](std::size_t d) {
+    auto push = [&docs](std::size_t d) {
       docs.push_back(d);
       return true;
-    });
-    for (auto it = docs.rbegin(); it != docs.rend(); ++it)
-      if (!t_f(*it)) return;
+    };
+    for (std::size_t chunk = kFirstChunk; hi > lo; chunk *= 2) {
+      const std::size_t b = hi - lo > chunk ? hi - chunk : lo;
+      docs.clear();
+      backend_->ExpandUntil(b, hi, push);
+      for (auto it = docs.rbegin(); it != docs.rend(); ++it)
+        if (!t_f(*it)) return;
+      hi = b;
+    }
   }
+
+  // The first chunk of ExpandUntil: CILCP's peek reads two documents of a run, the head and the next.
+  static constexpr std::size_t kFirstChunk = 4;
 
   std::size_t size() const { return n_; }
 

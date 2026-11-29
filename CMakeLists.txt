@@ -192,6 +192,7 @@ if (dret_build_tests)
     cxx_test_with_flags_and_args(diff_slp_alphabet_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/diff_slp_alphabet_test.cpp)
     cxx_test_with_flags_and_args(stream_roundtrip_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/stream_roundtrip_test.cpp)
     cxx_test_with_flags_and_args(doc_freq_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_test.cpp)
+    cxx_test_with_flags_and_args(reversed_view_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/reversed_view_test.cpp)
     cxx_test_with_flags_and_args(doc_freq_random_diff_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_random_diff_test.cpp)
 endif ()
 
