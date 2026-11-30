@@ -142,11 +142,14 @@ class SeparatedRePairLists {
     }
     uint64_t max_value = 0;
     for (auto v : t_lists.GetObjects()) max_value = std::max<uint64_t>(max_value, v);
-    // Re-Pair works on int symbols: the separators max_value + 1 .. max_value + n, then the rules.
+    // Re-Pair works on int symbols (the separators max_value + 1 .. max_value + n, then the rules) and
+    // an int length, so the text and the final sequence fit 32 bits.
     if (max_value + n >= static_cast<uint64_t>(INT_MAX) / 2)
       throw std::length_error("SeparatedRePairLists: values plus separators exceed Re-Pair's int symbols");
+    if (t_lists.GetObjects().size() + n >= static_cast<uint64_t>(INT_MAX))
+      throw std::length_error("SeparatedRePairLists: the lists plus separators exceed Re-Pair's int length");
 
-    std::vector<uint64_t> text;
+    std::vector<uint32_t> text;
     text.reserve(t_lists.GetObjects().size() + n);
     for (uint64_t i = 1; i <= n; ++i) {
       const auto list = t_lists[i];
@@ -157,7 +160,7 @@ class SeparatedRePairLists {
     }
 
     grammar::SLP<> encoded;
-    std::vector<uint64_t> cseq;
+    std::vector<uint32_t> cseq;
     {
       auto wrapper = grammar::BuildSLPWrapper(encoded);
       auto report = [&cseq](auto v) { cseq.push_back(v); };
