@@ -141,7 +141,15 @@ inline KV BareKeys(axes::BareSLPVariant t_v) {
 // GCDA document-set codec in keyed form. Re-Pair, the family default, is the empty value, which
 // KeyedName omits.
 inline const char* SetsValue(axes::GCDASetsCodec t_v) {
-  return t_v == axes::GCDASetsCodec::Plain ? "plain" : "";
+  switch (t_v) {
+    case axes::GCDASetsCodec::Plain:
+      return "plain";
+    case axes::GCDASetsCodec::RPSep:
+      return "rp-sep";
+    case axes::GCDASetsCodec::RP:
+    default:
+      return "";
+  }
 }
 
 // GCDA's counts in keyed form: none, the default, is the empty value, which KeyedName omits.

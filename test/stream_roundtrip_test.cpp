@@ -61,6 +61,13 @@ struct GCDADiff : Kind<dret::dgcda::DocListIdxDGCDA<S>> {
 struct GCDAOverDA : Kind<dret::gcda::DocListIdxGCDABackend<S, A, RC, dret::backend::PlainDA<S, A::int_width>>> {
   static Index Make(S t_storage) { return Index(t_storage, 8, 4); }
 };
+// GCDA with the Re-Pair lists separated per list (dret::SeparatedRePairLists, Elias-Fano starts).
+using GL = grammar::LightSLP<grammar::BasicSLP<sdsl::int_vector<>>,
+                             grammar::SampledSLP<>,
+                             grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+struct GCDASepLists : Kind<dret::gcda::DocListIdxGCDA<S, A, RC, GL, dret::SeparatedRePairLists<>>> {
+  static Index Make(S t_storage) { return Index(t_storage, 8, 4); }
+};
 struct PDL : Kind<dret::pdl::DocListIdxPDLPlain<S>> {
   static Index Make(S t_storage) { return Index(t_storage, 8, 4.0f); }
 };
@@ -82,6 +89,7 @@ using Kinds = testing::Types<BruteRI,
                              GCDA,
                              GCDADiff,
                              GCDAOverDA,
+                             GCDASepLists,
                              PDL,
                              PDLOverRLCSA,
                              Sada,

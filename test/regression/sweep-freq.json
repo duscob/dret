@@ -55,7 +55,8 @@
       ],
       "sets": [
         "rp",
-        "plain"
+        "plain",
+        "rp-sep"
       ],
       "counts": [
         "plain"
@@ -73,7 +74,8 @@
         "light"
       ],
       "sets": [
-        "rp"
+        "rp",
+        "rp-sep"
       ],
       "counts": [
         "plain"

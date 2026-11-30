@@ -27,6 +27,7 @@
 #include "dret/doc_list/doc_list_gcda.h"
 #include "dret/slp/basic_slp_span_length.h"
 #include "dret/slp/differential_light_slp.h"
+#include "dret/slp/separated_rp_lists.h"
 
 #include "../axes.h"
 
@@ -67,11 +68,13 @@ using SLP_VV = dret::DifferentialLightSLP<DSLP_Base,
 // dret::dgcda::DocListIdxDGCDA<>::TSLP (SLP_Default).
 
 // Document-set containers (GCDASetsCodec): Re-Pair compressed, the family
-// default, or plain -- the sorted lists, bit-packed.
+// default, plain -- the sorted lists, bit-packed -- or Re-Pair with unique
+// separators and Elias-Fano list starts.
 using Sets_RP = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>,
                                   true,
                                   grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
 using Sets_Plain = grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>;
+using Sets_RPSep = dret::SeparatedRePairLists<>;
 
 template <typename TStorage, typename TSLP = SLP_Default, typename TSets = Sets_RP>
 using Idx = dret::dgcda::DocListIdxDGCDA<

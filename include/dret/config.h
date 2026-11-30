@@ -47,6 +47,7 @@ constexpr std::string_view kDaSampledLeavesLOUDS = "daSampledLeavesLOUDS";
 constexpr std::string_view kDaLeafCovers = "daLeafCovers";        // its leaves as covers in the DA grammar
 constexpr std::string_view kDaNodeDocListsPlain = "daNodeDocListsPlain";  // document list per sampled node
 constexpr std::string_view kDaNodeDocListsRP = "daNodeDocListsRP";
+constexpr std::string_view kDaNodeDocListsRPSep = "daNodeDocListsRPSep";  // Re-Pair with unique separators
 constexpr std::string_view kDaNodeDocCounts = "daNodeDocCounts";
 // Document frequencies: a wavelet tree over the DA (rank by document); the differential grammar of the
 // suffix array; the differential grammar of the per-document inverse suffix arrays, by text position.
@@ -131,6 +132,7 @@ struct Keys {
         {conf::kDaLeafCovers, "da_leaf_covers"},
         {conf::kDaNodeDocListsPlain, "da_node_doclists_plain"},
         {conf::kDaNodeDocListsRP, "da_node_doclists_rp"},
+        {conf::kDaNodeDocListsRPSep, "da_node_doclists_rp_sep"},
         {conf::kDaNodeDocCounts, "da_node_doccounts"},
         {conf::kDaWt, "da_wt"},
         {conf::kDiffSA, "dsa"},

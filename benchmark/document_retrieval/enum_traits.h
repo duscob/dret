@@ -253,6 +253,7 @@ struct EnumTraits<GCDASetsCodec> {
   static std::optional<GCDASetsCodec> TryParse(std::string_view s) {
     if (s == "rp")    return GCDASetsCodec::RP;
     if (s == "plain") return GCDASetsCodec::Plain;
+    if (s == "rp-sep") return GCDASetsCodec::RPSep;
     return std::nullopt;
   }
 
@@ -260,6 +261,7 @@ struct EnumTraits<GCDASetsCodec> {
     switch (v) {
       case GCDASetsCodec::RP:    return "RP";
       case GCDASetsCodec::Plain: return "Plain";
+      case GCDASetsCodec::RPSep: return "RPSep";
     }
     return "UNKNOWN";
   }

@@ -34,12 +34,22 @@ MakeIndex Make(GCDASLPVariant t_slp, std::uint32_t t_bs, float t_sf) {
   }
 }
 
+template <template <typename, typename, typename> class TIdx>
+MakeIndex Make(GCDASLPVariant t_slp, GCDASetsCodec t_sets, std::uint32_t t_bs, float t_sf) {
+  switch (t_sets) {
+    case GCDASetsCodec::Plain:
+      return Make<TIdx, gcda::Sets_Plain>(t_slp, t_bs, t_sf);
+    case GCDASetsCodec::RPSep:
+      return Make<TIdx, gcda::Sets_RPSep>(t_slp, t_bs, t_sf);
+    case GCDASetsCodec::RP:
+    default:
+      return Make<TIdx, gcda::Sets_RP>(t_slp, t_bs, t_sf);
+  }
+}
+
 MakeIndex Make(GCDASLPVariant t_slp, GCDASetsCodec t_sets, GCDACounts t_counts, std::uint32_t t_bs, float t_sf) {
-  const bool plain = t_sets == GCDASetsCodec::Plain;
-  if (t_counts == GCDACounts::Plain)
-    return plain ? Make<gcda::IdxCounts, gcda::Sets_Plain>(t_slp, t_bs, t_sf)
-                 : Make<gcda::IdxCounts, gcda::Sets_RP>(t_slp, t_bs, t_sf);
-  return plain ? Make<gcda::Idx, gcda::Sets_Plain>(t_slp, t_bs, t_sf) : Make<gcda::Idx, gcda::Sets_RP>(t_slp, t_bs, t_sf);
+  if (t_counts == GCDACounts::Plain) return Make<gcda::IdxCounts>(t_slp, t_sets, t_bs, t_sf);
+  return Make<gcda::Idx>(t_slp, t_sets, t_bs, t_sf);
 }
 
 }  // namespace
