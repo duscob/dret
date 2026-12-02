@@ -8,8 +8,8 @@
 // The range comes from the r-index count (default: sri::RIndexCount), or from a
 // backend that counts (the RLCSA, as in the original PDL; doc_index.h).
 //
-// The three PlainCodec / RPCodec / BCCodec variants are exposed as alias
-// templates DocListIdxPDLPlain / DocListIdxPDLRP / DocListIdxPDLBC. Each codec
+// The PlainCodec / RPCodec / RPConcatCodec / BCCodec variants are exposed as alias
+// templates DocListIdxPDLPlain / DocListIdxPDLRP / DocListIdxPDLRPConcat / DocListIdxPDLBC. Each codec
 // names its lists component through a static constexpr kListsKey; the core is
 // cached as components (see CacheComponents in pdl/tree_core.h).
 //
@@ -216,6 +216,16 @@ template <typename TStorage = GenericStorage,
           typename TMergeSets = gcda::MergeSetsBinaryTreeFunctor>
 using DocListIdxPDLRP =
     DocListIdxPDL<TStorage, TAlphabet, TCountIdx, TBackend, RPCodec<>, TBitvector, TIntVector, TMergeSets>;
+
+template <typename TStorage = GenericStorage,
+          typename TAlphabet = Alphabet<>,
+          typename TCountIdx = sri::RIndexCount<TStorage, TAlphabet>,
+          typename TBackend = backend::PlainDA<TStorage, TAlphabet::int_width>,
+          typename TBitvector = sdsl::sd_vector<>,
+          typename TIntVector = sdsl::int_vector<>,
+          typename TMergeSets = gcda::MergeSetsBinaryTreeFunctor>
+using DocListIdxPDLRPConcat =
+    DocListIdxPDL<TStorage, TAlphabet, TCountIdx, TBackend, RPConcatCodec<>, TBitvector, TIntVector, TMergeSets>;
 
 template <typename TStorage = GenericStorage,
           typename TAlphabet = Alphabet<>,

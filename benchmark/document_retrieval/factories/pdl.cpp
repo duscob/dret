@@ -28,6 +28,8 @@ MakeIndex MakeFor(PDLVariant t_codec, const pdl::Params& t_params) {
   switch (t_codec) {
     case PDLVariant::RP:
       return pdl::MakeRP(t_params);
+    case PDLVariant::RPConcat:
+      return pdl::MakeRPConcat(t_params);
     case PDLVariant::BC:
       return pdl::MakeBC(t_params);
     case PDLVariant::Plain:

@@ -22,10 +22,14 @@ namespace bench::axes {
 enum class CoreKind { SADA_V, ILCP_V, CILCP_V, SADA, ILCP, CILCP };
 
 // PDL stored-set codec axis. The class template differs per value
-// (DocListIdxPDLPlain / DocListIdxPDLRP / DocListIdxPDLBC).
+// (DocListIdxPDLPlain / DocListIdxPDLRP / DocListIdxPDLRPConcat / DocListIdxPDLBC).
+// RP is Re-Pair with a unique separator after each set, as the original PDL-RP;
+// RPConcat is Re-Pair over the bare concatenation of the sets, dret's PDL-RP
+// until 2026-12, then named rp.
 enum class PDLVariant {
   Plain,
   RP,
+  RPConcat,
   BC,
 };
 

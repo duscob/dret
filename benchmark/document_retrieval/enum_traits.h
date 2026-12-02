@@ -228,9 +228,11 @@ struct EnumTraits<PDLVariant> {
   static constexpr PDLVariant default_value() { return PDLVariant::Plain; }  // unused
 
   static std::optional<PDLVariant> TryParse(std::string_view s) {
-    if (s == "plain") return PDLVariant::Plain;
-    if (s == "rp")    return PDLVariant::RP;
-    if (s == "bc")    return PDLVariant::BC;
+    // "rp" changed meaning in 2026-12 (spec_version 4): spec files go through detail::ParsePdlCodec.
+    if (s == "plain")     return PDLVariant::Plain;
+    if (s == "rp")        return PDLVariant::RP;
+    if (s == "rp-concat") return PDLVariant::RPConcat;
+    if (s == "bc")        return PDLVariant::BC;
     return std::nullopt;
   }
 
@@ -238,6 +240,7 @@ struct EnumTraits<PDLVariant> {
     switch (v) {
       case PDLVariant::Plain: return "Plain";
       case PDLVariant::RP:    return "RP";
+      case PDLVariant::RPConcat: return "RPConcat";
       case PDLVariant::BC:    return "BC";
     }
     return "UNKNOWN";

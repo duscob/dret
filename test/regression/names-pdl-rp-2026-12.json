@@ -1,0 +1,6 @@
+{
+ "PDL[codec=rp|get-doc=da|policy=leaves-only|block-size=256|storing-factor=4]": "PDL[codec=rp-concat|get-doc=da|policy=leaves-only|block-size=256|storing-factor=4]",
+ "PDL[codec=rp|get-doc=da|policy=list-weighted|block-size=256|storing-factor=4]": "PDL[codec=rp-concat|get-doc=da|policy=list-weighted|block-size=256|storing-factor=4]",
+ "PDL[codec=rp|get-doc=da|policy=occ-weighted|block-size=256|storing-factor=4]": "PDL[codec=rp-concat|get-doc=da|policy=occ-weighted|block-size=256|storing-factor=4]",
+ "PDL[codec=rp|get-doc=da|policy=store-all|block-size=256|storing-factor=4]": "PDL[codec=rp-concat|get-doc=da|policy=store-all|block-size=256|storing-factor=4]"
+}

@@ -26,6 +26,7 @@ using dret::pdl::DummyCodec;
 using dret::pdl::ExpandAllDoc;
 using dret::pdl::PlainCodec;
 using dret::pdl::RPCodec;
+using dret::pdl::RPConcatCodec;
 using dret::pdl::SetCodec;
 using dret::pdl::StoredSet;
 
@@ -199,31 +200,38 @@ TEST(PDLPlainCodec, GetSizeReportNonzero) {
   }
 }
 
-// RPCodec tests. Acceptance: expansion matches PlainCodec for
-// the same selected sets, including nested rules and the all-doc
-// sentinel.
+// RPCodec tests (Re-Pair with a separator after each set). Acceptance:
+// expansion matches PlainCodec for the same selected sets, including
+// nested rules and the all-doc sentinel. RPConcatCodec (Re-Pair over the
+// bare concatenation) must match too, and is checked alongside.
 
 static_assert(SetCodec<RPCodec<>>);
+static_assert(SetCodec<RPConcatCodec<>>);
 
-std::vector<std::size_t> RPExpandAt(const RPCodec<>& codec, std::size_t slot,
+template <typename TCodec>
+std::vector<std::size_t> RPExpandAt(const TCodec& codec, std::size_t slot,
                                     std::size_t n_doc) {
   std::vector<std::size_t> out;
   codec.Expand(slot, n_doc, [&out](std::size_t d) { out.push_back(d); });
   return out;
 }
 
-// Convenience: build both codecs from the same set source and confirm
-// each slot's expansion matches.
+// Convenience: build PlainCodec and both Re-Pair codecs from the same set
+// source and confirm each slot's expansion matches.
 void ExpectPlainRPParity(const std::vector<StoredSet>& sets, std::size_t n_doc) {
   PlainCodec<> plain;
   RPCodec<> rp;
+  RPConcatCodec<> concat;
   plain.Build(sets.size(), SetSource(sets), n_doc);
   rp.Build(sets.size(), SetSource(sets), n_doc);
+  concat.Build(sets.size(), SetSource(sets), n_doc);
 
   ASSERT_EQ(plain.n_slots(), rp.n_slots());
+  ASSERT_EQ(plain.n_slots(), concat.n_slots());
   for (std::size_t s = 0; s < sets.size(); ++s) {
     SCOPED_TRACE(testing::Message() << "slot " << s);
     EXPECT_EQ(RPExpandAt(rp, s, n_doc), ExpandAt(plain, s, n_doc));
+    EXPECT_EQ(RPExpandAt(concat, s, n_doc), ExpandAt(plain, s, n_doc));
   }
 }
 
@@ -303,6 +311,9 @@ TEST(PDLRPCodec, GetSizeReportNonzero) {
 
   auto report = codec.GetSizeReport();
   ASSERT_FALSE(report.empty());
+  std::size_t total = 0;
+  for (const auto& f : report) total += f.bytes;
+  EXPECT_EQ(total, sdsl::size_in_bytes(codec));  // the parts add up to the serialized codec
   for (const auto& f : report) {
     EXPECT_GT(f.bytes, 0u) << "field " << f.name;
   }
@@ -685,6 +696,29 @@ TEST(PDLBCCodec, BuildIsAFunctionOfTheSeed) {
   const auto first = SerializedBC(sets, kNDoc, "1");
   EXPECT_EQ(first, SerializedBC(sets, kNDoc, "1"));
   EXPECT_NE(first, SerializedBC(sets, kNDoc, "2"));
+}
+
+// RPCodec stores each set as a contiguous run of its own: many repeated sets,
+// where Re-Pair over the bare concatenation also builds rules across set
+// boundaries, still expand exactly, and an empty slot next to the all-doc
+// sentinel expands to nothing.
+TEST(PDLRPCodec, ManyRepeatedSetsWithEmptyAndAllDocSlots) {
+  std::vector<StoredSet> sets;
+  for (std::size_t i = 0; i < 3000; ++i) {
+    if (i % 97 == 0) sets.push_back({true, {}});
+    else if (i % 89 == 0) sets.push_back({false, {}});
+    else sets.push_back({false, {i % 3, 5 + i % 4, 20, 21, 22}});
+  }
+  const std::size_t n_doc = 30;
+  PlainCodec<> plain;
+  RPCodec<> rp;
+  plain.Build(sets.size(), SetSource(sets), n_doc);
+  rp.Build(sets.size(), SetSource(sets), n_doc);
+  ASSERT_EQ(rp.n_slots(), sets.size());
+  for (std::size_t s = 0; s < sets.size(); ++s) {
+    SCOPED_TRACE(testing::Message() << "slot " << s);
+    ASSERT_EQ(RPExpandAt(rp, s, n_doc), ExpandAt(plain, s, n_doc));
+  }
 }
 
 }  // namespace

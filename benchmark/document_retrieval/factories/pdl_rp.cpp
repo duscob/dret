@@ -1,7 +1,8 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
-// The indexes of the PDL cells with Re-Pair stored sets, compiled on their own (see cells.h).
+// The indexes of the PDL cells with Re-Pair stored sets, separated per set (codec rp), compiled on their
+// own (see cells.h).
 //
 
 #include "pdl.h"

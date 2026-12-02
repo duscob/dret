@@ -32,6 +32,7 @@ set(bm_doc_list_family_sources
         document_retrieval/factories/pdl.cpp
         document_retrieval/factories/pdl_plain.cpp
         document_retrieval/factories/pdl_rp.cpp
+        document_retrieval/factories/pdl_rp_concat.cpp
         document_retrieval/factories/pdl_bc.cpp)
 cxx_executable_with_flags(bm_doc_list "" "${benchmark_LIBS}" ${bm_doc_list_family_sources} document_retrieval/bm_doc_list.cpp)
 cxx_executable_with_flags(migrate_cache_components "" "${benchmark_LIBS}" document_retrieval/migrate_cache_components.cpp)

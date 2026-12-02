@@ -29,6 +29,7 @@ struct Params {
 
 MakeIndex MakePlain(const Params& t_params);  // pdl_plain.cpp
 MakeIndex MakeRP(const Params& t_params);     // pdl_rp.cpp
+MakeIndex MakeRPConcat(const Params& t_params);  // pdl_rp_concat.cpp
 MakeIndex MakeBC(const Params& t_params);     // pdl_bc.cpp
 
 }  // namespace bench::factories::pdl
