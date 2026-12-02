@@ -138,14 +138,16 @@ inline KV BareKeys(axes::BareSLPVariant t_v) {
   return {{"slp-container", BareValue(t_v)}};
 }
 
-// GCDA document-set codec in keyed form. Re-Pair, the family default, is the empty value, which
-// KeyedName omits.
+// GCDA document-set codec in keyed form. Re-Pair with separators (rp), the family default, is the
+// empty value, which KeyedName omits. Before 2026-12 the empty value was Re-Pair over the bare
+// concatenation, now "rp-concat", and Re-Pair with separators was "sets=rp-sep": results recorded
+// before then name the two that way.
 inline const char* SetsValue(axes::GCDASetsCodec t_v) {
   switch (t_v) {
     case axes::GCDASetsCodec::Plain:
       return "plain";
-    case axes::GCDASetsCodec::RPSep:
-      return "rp-sep";
+    case axes::GCDASetsCodec::RPConcat:
+      return "rp-concat";
     case axes::GCDASetsCodec::RP:
     default:
       return "";

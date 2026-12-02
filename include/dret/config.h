@@ -46,8 +46,10 @@ constexpr std::string_view kDaSampledLeavesBP = "daSampledLeavesBP";
 constexpr std::string_view kDaSampledLeavesLOUDS = "daSampledLeavesLOUDS";
 constexpr std::string_view kDaLeafCovers = "daLeafCovers";        // its leaves as covers in the DA grammar
 constexpr std::string_view kDaNodeDocListsPlain = "daNodeDocListsPlain";  // document list per sampled node
+// Re-Pair over the bare concatenation (grammar::GCChunks), the benchmarks' "rp-concat" since 2026-12;
+// the key keeps its name so existing caches stay valid (a file name also carries the type's hash).
 constexpr std::string_view kDaNodeDocListsRP = "daNodeDocListsRP";
-constexpr std::string_view kDaNodeDocListsRPSep = "daNodeDocListsRPSep";  // Re-Pair with unique separators
+constexpr std::string_view kDaNodeDocListsRPSep = "daNodeDocListsRPSep";  // Re-Pair with unique separators, the benchmarks' "rp"
 constexpr std::string_view kDaNodeDocCounts = "daNodeDocCounts";
 // Document frequencies: a wavelet tree over the DA (rank by document); the differential grammar of the
 // suffix array; the differential grammar of the per-document inverse suffix arrays, by text position.

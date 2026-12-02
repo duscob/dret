@@ -41,8 +41,8 @@ MakeIndex Make(DGCDASLPVariant t_slp, GCDASetsCodec t_sets, std::uint32_t t_bs, 
   switch (t_sets) {
     case GCDASetsCodec::Plain:
       return Make<dgcda::Sets_Plain>(t_slp, t_bs, t_sf);
-    case GCDASetsCodec::RPSep:
-      return Make<dgcda::Sets_RPSep>(t_slp, t_bs, t_sf);
+    case GCDASetsCodec::RPConcat:
+      return Make<dgcda::Sets_RPConcat>(t_slp, t_bs, t_sf);
     case GCDASetsCodec::RP:
     default:
       return Make<dgcda::Sets_RP>(t_slp, t_bs, t_sf);

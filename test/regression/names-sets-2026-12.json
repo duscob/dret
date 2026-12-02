@@ -1,0 +1,21 @@
+{
+ "GCDA[slp=combined|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=combined|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=combined|tree=sampled|counts=plain|block-size=256|storing-factor=4]": "GCDA[slp=combined|tree=sampled|sets=rp-concat|counts=plain|block-size=256|storing-factor=4]",
+ "GCDA[slp=compact-bp|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=compact-bp|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=compact-bp|tree=sampled|counts=plain|block-size=256|storing-factor=4]": "GCDA[slp=compact-bp|tree=sampled|sets=rp-concat|counts=plain|block-size=256|storing-factor=4]",
+ "GCDA[slp=compact-louds|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=compact-louds|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=compact-louds|tree=sampled|counts=plain|block-size=256|storing-factor=4]": "GCDA[slp=compact-louds|tree=sampled|sets=rp-concat|counts=plain|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=cached-root|slp-container=iv|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=cached-root|slp-container=iv|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=full|slp-container=dv|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=full|slp-container=dv|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=full|slp-container=ev|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=full|slp-container=ev|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=full|slp-container=iv|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=full|slp-container=iv|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=full|slp-container=vv|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=full|slp-container=vv|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=diff|span-length=on-the-fly|slp-container=iv|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=diff|span-length=on-the-fly|slp-container=iv|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=light|tree=sampled|block-size=256|storing-factor=4]": "GCDA[slp=light|tree=sampled|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[slp=light|tree=sampled|block-size=256|storing-factor=inf]": "GCDA[slp=light|tree=sampled|sets=rp-concat|block-size=256|storing-factor=inf]",
+ "GCDA[slp=light|tree=sampled|counts=plain|block-size=256|storing-factor=4]": "GCDA[slp=light|tree=sampled|sets=rp-concat|counts=plain|block-size=256|storing-factor=4]",
+ "GCDA[slp=light|tree=sampled|counts=plain|block-size=256|storing-factor=inf]": "GCDA[slp=light|tree=sampled|sets=rp-concat|counts=plain|block-size=256|storing-factor=inf]",
+ "GCDA[tree=sampled|get-doc=da|block-size=256|storing-factor=4]": "GCDA[tree=sampled|get-doc=da|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[tree=sampled|get-doc=rlcsa|block-size=256|storing-factor=4]": "GCDA[tree=sampled|get-doc=rlcsa|sets=rp-concat|block-size=256|storing-factor=4]",
+ "GCDA[tree=sampled|get-doc=sa-phi-r|block-size=256|storing-factor=4]": "GCDA[tree=sampled|get-doc=sa-phi-r|sets=rp-concat|block-size=256|storing-factor=4]"
+}

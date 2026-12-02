@@ -436,7 +436,7 @@ template <typename S>
 using DGCDAPlainSets = dret::dgcda::DocListIdxDGCDA<
     S, dret::Alphabet<>, sri::RIndexCount<S, dret::Alphabet<>>, dret::DifferentialLightSLP<>, PlainSets>;
 
-// The same with the Re-Pair lists separated per list (GCDASetsCodec::RPSep): unique separators, so no
+// The same with the Re-Pair lists separated per list (GCDASetsCodec::RP): unique separators, so no
 // rule spans two lists, and the list starts in Elias-Fano.
 using SepSets = dret::SeparatedRePairLists<>;
 template <typename S>

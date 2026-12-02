@@ -52,14 +52,14 @@ using SLP_Combined        = grammar::CombinedSLPWithUnitCover<
                          sdsl::int_vector<>>>;
 
 
-// Document-set containers (GCDASetsCodec): Re-Pair compressed, the family
-// default, plain -- the sorted lists, bit-packed -- or Re-Pair with unique
-// separators and Elias-Fano list starts.
-using Sets_RP = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>,
+// Document-set containers (GCDASetsCodec): Re-Pair with unique separators and
+// Elias-Fano list starts (rp), the family default; Re-Pair over the bare
+// concatenation (rp-concat); or plain -- the sorted lists, bit-packed.
+using Sets_RPConcat = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>,
                                   true,
                                   grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
 using Sets_Plain = grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>;
-using Sets_RPSep = dret::SeparatedRePairLists<>;
+using Sets_RP = dret::SeparatedRePairLists<>;
 
 // Storage-parameterised typed-index template alias. The default TSLP matches
 // the dret::gcda::DocListIdxGCDA default (SLP_Light = grammar::LightSLP<...>).

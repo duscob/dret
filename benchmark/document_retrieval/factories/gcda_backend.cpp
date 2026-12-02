@@ -48,8 +48,8 @@ MakeIndex Make(GetDocEnum t_get_doc, GCDASetsCodec t_sets, std::uint32_t t_bs, f
   switch (t_sets) {
     case GCDASetsCodec::Plain:
       return Make<gcda::Sets_Plain>(t_get_doc, t_bs, t_sf);
-    case GCDASetsCodec::RPSep:
-      return Make<gcda::Sets_RPSep>(t_get_doc, t_bs, t_sf);
+    case GCDASetsCodec::RPConcat:
+      return Make<gcda::Sets_RPConcat>(t_get_doc, t_bs, t_sf);
     case GCDASetsCodec::RP:
     default:
       return Make<gcda::Sets_RP>(t_get_doc, t_bs, t_sf);

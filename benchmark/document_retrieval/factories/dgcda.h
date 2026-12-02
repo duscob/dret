@@ -67,14 +67,14 @@ using SLP_VV = dret::DifferentialLightSLP<DSLP_Base,
 // Storage-parameterised typed-index template alias. Default TSLP matches
 // dret::dgcda::DocListIdxDGCDA<>::TSLP (SLP_Default).
 
-// Document-set containers (GCDASetsCodec): Re-Pair compressed, the family
-// default, plain -- the sorted lists, bit-packed -- or Re-Pair with unique
-// separators and Elias-Fano list starts.
-using Sets_RP = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>,
+// Document-set containers (GCDASetsCodec): Re-Pair with unique separators and
+// Elias-Fano list starts (rp), the family default; Re-Pair over the bare
+// concatenation (rp-concat); or plain -- the sorted lists, bit-packed.
+using Sets_RPConcat = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>,
                                   true,
                                   grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
 using Sets_Plain = grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>;
-using Sets_RPSep = dret::SeparatedRePairLists<>;
+using Sets_RP = dret::SeparatedRePairLists<>;
 
 template <typename TStorage, typename TSLP = SLP_Default, typename TSets = Sets_RP>
 using Idx = dret::dgcda::DocListIdxDGCDA<

@@ -84,6 +84,23 @@ TEST(SeparatedRePairListsTest, RandomRepetitiveLists) {
   }
 }
 
+// Many lists, so many separators: every pair with a separator occurs once, and Re-Pair's pair hash
+// fills with the deletion marks those pairs leave. Before grammar aadd618 the hash grew only with its
+// live pairs, so once the marks took every empty cell a lookup never ended (Genome-SAureus, b=8192,
+// storing factor 4: 38k lists). The lists repeat, so rules form while the marks pile up.
+TEST(SeparatedRePairListsTest, ManyLists) {
+  std::vector<std::vector<uint32_t>> lists;
+  for (uint32_t i = 0; i < 20000; ++i) {
+    std::vector<uint32_t> l(i % 2 == 0 ? 62 : 61);
+    for (uint32_t k = 0; k < l.size(); ++k) l[k] = k + 1;
+    lists.push_back(std::move(l));
+  }
+  const Sep sep(MakeLists(lists));
+  ExpectSameLists(sep, lists);
+  EXPECT_EQ(sep.GetSLP().Sigma(), 62u);
+  EXPECT_LT(sep.GetSequence().size(), 3 * lists.size());
+}
+
 TEST(SeparatedRePairListsTest, CopyMoveAndStream) {
   const auto lists = RandomLists(300, 40, 7);
   auto* original = new Sep(MakeLists(lists));

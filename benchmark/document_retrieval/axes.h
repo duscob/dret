@@ -29,18 +29,19 @@ enum class PDLVariant {
   BC,
 };
 
-// How GCDA stores the document sets of its sampled nodes: Re-Pair compressed
-// (grammar::GCChunks, the family default) or plain -- the sorted lists
-// themselves, bit-packed (grammar::Chunks of int_vector), as PDL's plain codec
-// stores them -- or Re-Pair with a unique separator after each list and the
-// list starts in Elias-Fano (dret::SeparatedRePairLists): no rule spans two
-// lists, where GCChunks' rules may and each list then stores its own cover of
-// the symbols crossing its ends. Applies to every TSLP of the GCDA and DGCDA
-// families and to GCDA over a backend.
+// How GCDA stores the document sets of its sampled nodes: RP, Re-Pair with a
+// unique separator after each list and the list starts in Elias-Fano
+// (dret::SeparatedRePairLists, the family default), so no rule spans two lists;
+// RPConcat, Re-Pair over the bare concatenation (grammar::GCChunks), whose rules
+// may span a boundary, so each list stores its own cover of the symbols crossing
+// its ends (the default until 2026-12, then named rp); or Plain -- the sorted
+// lists themselves, bit-packed (grammar::Chunks of int_vector), as PDL's plain
+// codec stores them. Applies to every TSLP of the GCDA and DGCDA families and to
+// GCDA over a backend.
 enum class GCDASetsCodec {
   RP,
+  RPConcat,
   Plain,
-  RPSep,
 };
 
 // Whether GCDA also stores how often each document of a node's list occurs in the node (bit-packed),

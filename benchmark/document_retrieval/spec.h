@@ -9,7 +9,7 @@
 // Schema (informal):
 //
 //   {
-//     "spec_version": 2,    (the RMQ core names; see ParseRmqCore)
+//     "spec_version": 3,    (the RMQ core names, see ParseRmqCore; GCDA's "sets", see ParseSetsCodec)
 //     "mode":     "query" | "construct",
 //     "dataset":  { "dir": "...", "name": "...", "patterns": "...",
 //                   "data_width": 8, "sa_algo": "SDSL_LIBDIVSUFSORT",
@@ -23,7 +23,7 @@
 //                            "storing_factor": [4] },
 //       { "family": "dgcda", "tslp": ["Default","OTF"], "block_size": [512],
 //                            "storing_factor": [4] },
-//       { "family": "rmq",   "core": ["sada","ilcp","cilcp-v"],   (needs "spec_version": 2)
+//       { "family": "rmq",   "core": ["sada","ilcp","cilcp-v"],   (needs "spec_version" >= 2)
 //                            "get_doc": ["da","slp"], "gcda_slp": ["Light"],
 //                            "block_size": [512], "storing_factor": [4] },
 //       { "family": "pdl",   "codec": ["Plain"], "get_doc": ["DA"],
@@ -121,7 +121,7 @@ struct GCDASweep {
   std::vector<axes::GCDASLPVariant> tslp{axes::GCDASLPVariant::Light};
   std::vector<std::uint32_t> block_size{512};
   std::vector<float> storing_factor{4.0f};
-  // Document-set codec: "rp" (default) or "plain".
+  // Document-set codec: "rp" (default; Re-Pair with separators), "rp-concat" or "plain".
   std::vector<axes::GCDASetsCodec> sets{axes::GCDASetsCodec::RP};
   // The frequencies of each list's documents: "none" (default) or "plain" (computes frequencies).
   std::vector<axes::GCDACounts> counts{axes::GCDACounts::None};
@@ -253,11 +253,12 @@ inline Mode ParseMode(const std::string& s) {
 //   2026-11 (version 2, current): the plain names are the published algorithms,
 //     which stop by marking (Sadakane 2007; Gagie et al. 2017; CMR20), and
 //     "sada-v" / "ilcp-v" / "cilcp-v" are dret's value-rule variants.
+//   2026-12 (version 3): no change to the cores; see ParseSetsCodec.
 // A spec without spec_version may use only the unambiguous names ("-l" for the
 // marking cores, "-v" for the value cores): a plain name there could mean either
 // core, and reading it the wrong way would run the other core with plausible
 // results. The "-s" spellings are rejected in every version.
-inline constexpr int kSpecVersion = 2;
+inline constexpr int kSpecVersion = 3;
 
 inline axes::CoreKind ParseRmqCore(const std::string& s, int t_version) {
   using axes::CoreKind;
@@ -281,14 +282,14 @@ inline axes::CoreKind ParseRmqCore(const std::string& s, int t_version) {
                                 std::to_string(kSpecVersion));
   }
   if (plain) {
-    if (t_version == 2) return marking(s);
+    if (t_version >= 2) return marking(s);
     if (t_version == 1) return value(s);
-    throw std::invalid_argument("rmq.core: '" + s + "' means the marking core under spec_version 2 and the "
-                                "value-rule core under spec_version 1; set spec_version");
+    throw std::invalid_argument("rmq.core: '" + s + "' means the marking core under spec_version 2 and later "
+                                "and the value-rule core under spec_version 1; set spec_version");
   }
   if (suffixed("-l")) {
-    if (t_version == 2)
-      throw std::invalid_argument("rmq.core: '" + s + "' is a 2026-09 name; under spec_version 2 the "
+    if (t_version >= 2)
+      throw std::invalid_argument("rmq.core: '" + s + "' is a 2026-09 name; since spec_version 2 the "
                                   "marking core is '" + base(2) + "'");
     return marking(base(2));
   }
@@ -364,22 +365,49 @@ inline std::vector<float> ParseStoringFactors(const nlohmann::json& j, const std
   return out;
 }
 
-inline GCDASweep ParseGCDA(const nlohmann::json& j) {
+// GCDA's document-set codec, versioned by spec.spec_version, because "rp" changed meaning:
+//   before 2026-12 (versions 1 and 2, and specs without one): "rp", also the default, was Re-Pair
+//     over the bare concatenation of the lists, and "rp-sep" Re-Pair with separators;
+//   2026-12 (version 3, current): "rp", now the default, is Re-Pair with separators and
+//     "rp-concat" the bare concatenation.
+// So "rp" is accepted only under version 3, and "rp-sep" in no version: an old spec that says "rp"
+// would otherwise build the other codec, whose sizes are plausible. A spec that omits "sets" gets
+// the current default in every version.
+inline axes::GCDASetsCodec ParseSetsCodec(const std::string& s, int t_version) {
+  if (s == "rp-sep")
+    throw std::invalid_argument("sets: 'rp-sep' is a pre-2026-12 name; Re-Pair with separators is 'rp' "
+                                "under spec_version 3");
+  if (s == "rp" && t_version < 3)
+    throw std::invalid_argument("sets: 'rp' meant Re-Pair over the bare concatenation before spec_version 3 "
+                                "and means Re-Pair with separators since; write 'rp-concat' for the former, "
+                                "or set spec_version 3");
+  const auto parsed = axes::EnumTraits<axes::GCDASetsCodec>::TryParse(s);
+  if (!parsed) throw std::invalid_argument("sets: unknown value '" + s + "'");
+  return *parsed;
+}
+
+inline std::vector<axes::GCDASetsCodec> ParseSets(const nlohmann::json& j, const std::vector<axes::GCDASetsCodec>& t_fallback,
+                                                  int t_version) {
+  return ParseListWith<axes::GCDASetsCodec>(j, "sets", t_fallback,
+                                            [t_version](const std::string& c) { return ParseSetsCodec(c, t_version); });
+}
+
+inline GCDASweep ParseGCDA(const nlohmann::json& j, int t_version) {
   GCDASweep s;
   s.tslp = ParseEnumList<axes::GCDASLPVariant>(j, "tslp", s.tslp);
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
-  s.sets = ParseEnumList<axes::GCDASetsCodec>(j, "sets", s.sets);
+  s.sets = ParseSets(j, s.sets, t_version);
   s.counts = ParseEnumList<axes::GCDACounts>(j, "counts", s.counts);
   return s;
 }
 
-inline DGCDASweep ParseDGCDA(const nlohmann::json& j) {
+inline DGCDASweep ParseDGCDA(const nlohmann::json& j, int t_version) {
   DGCDASweep s;
   s.tslp = ParseEnumList<axes::DGCDASLPVariant>(j, "tslp", s.tslp);
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
-  s.sets = ParseEnumList<axes::GCDASetsCodec>(j, "sets", s.sets);
+  s.sets = ParseSets(j, s.sets, t_version);
   return s;
 }
 
@@ -439,10 +467,10 @@ inline PDLSweep ParsePDL(const nlohmann::json& j) {
   return s;
 }
 
-inline GCDABackendSweep ParseGCDABackend(const nlohmann::json& j) {
+inline GCDABackendSweep ParseGCDABackend(const nlohmann::json& j, int t_version) {
   GCDABackendSweep s;
   s.get_doc = ParseEnumList<axes::GetDocEnum>(j, "get_doc", s.get_doc);
-  s.sets = ParseEnumList<axes::GCDASetsCodec>(j, "sets", s.sets);
+  s.sets = ParseSets(j, s.sets, t_version);
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
   return s;
@@ -460,15 +488,15 @@ inline FamilySweep ParseFamilyBlock(const nlohmann::json& j, int t_version) {
     throw std::invalid_argument("sweep block: missing or non-string 'family'");
   }
   const auto family = j.at("family").get<std::string>();
-  if (family == "gcda")    return ParseGCDA(j);
-  if (family == "dgcda")   return ParseDGCDA(j);
+  if (family == "gcda")    return ParseGCDA(j, t_version);
+  if (family == "dgcda")   return ParseDGCDA(j, t_version);
   if (family == "slp_ns")  return ParseSLPNS(j);
   if (family == "rmq")     return ParseRMQ(j, t_version);
   if (family == "rmq_freq") return ParseRMQFreq(j, t_version);
   if (family == "gcda_occs") return ParseGCDAOccs(j);
   if (family == "pdl")     return ParsePDL(j);
   if (family == "brute")   return ParseBrute(j);
-  if (family == "gcda_backend") return ParseGCDABackend(j);
+  if (family == "gcda_backend") return ParseGCDABackend(j, t_version);
   throw std::invalid_argument("sweep block: unknown family '" + family + "'");
 }
 
@@ -523,7 +551,7 @@ inline Spec ParseSpec(const nlohmann::json& j) {
   if (j.contains("spec_version")) {
     s.spec_version = j.at("spec_version").get<int>();
     if (s.spec_version < 1 || s.spec_version > detail::kSpecVersion)
-      throw std::invalid_argument("spec_version: 1 (2026-09 names) or " + std::to_string(detail::kSpecVersion) +
+      throw std::invalid_argument("spec_version: 1 to " + std::to_string(detail::kSpecVersion) +
                                   " (current), got " + std::to_string(s.spec_version));
   }
   if (j.contains("mode")) s.mode = detail::ParseMode(j.at("mode").get<std::string>());
