@@ -73,10 +73,10 @@ constexpr std::string_view kDaDiffSamples = "daDiffSamples";      // absolute sa
 constexpr std::string_view kPdlTree = "pdlTree";
 constexpr std::string_view kPdlSelection = "pdlSelection";
 constexpr std::string_view kPdlDocListsPlain = "pdlDocListsPlain";
-// Re-Pair over the bare concatenation of the sets (RPConcatCodec), the benchmarks' "rp-concat" since
+// Re-Pair over the bare concatenation of the sets (RPCodec), the benchmarks' "rp-concat" since
 // 2026-12; the key keeps its name so existing caches stay valid.
 constexpr std::string_view kPdlDocListsRP = "pdlDocListsRP";
-constexpr std::string_view kPdlDocListsRPSep = "pdlDocListsRPSep";  // Re-Pair with separators (RPCodec), "rp"
+constexpr std::string_view kPdlDocListsRPSep = "pdlDocListsRPSep";  // Re-Pair with separators (SeparatedRPCodec), "rp"
 constexpr std::string_view kPdlDocListsBC = "pdlDocListsBC";
 
 // Prefix patterns for cache keys that carry parameters, each named after the

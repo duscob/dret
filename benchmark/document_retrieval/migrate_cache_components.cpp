@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
   using namespace dret::conf;
   using PDLCore = dret::pdl::DocListIdxPDLPlain<dret::GenericStorage>::Core::Sampler::Core;
   using CorePlain = typename dret::pdl::WithCodec<PDLCore, dret::pdl::PlainCodec<>>::type;
-  using CoreRP = typename dret::pdl::WithCodec<PDLCore, dret::pdl::RPConcatCodec<>>::type;
+  using CoreRP = typename dret::pdl::WithCodec<PDLCore, dret::pdl::RPCodec<>>::type;
   using CoreRPLengths = typename dret::pdl::WithCodec<PDLCore, dret::pdl::RPCodecWithLengths>::type;
   using CoreBC = typename dret::pdl::WithCodec<PDLCore, dret::pdl::BCCodec<>>::type;
 

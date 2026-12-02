@@ -7,9 +7,12 @@
 //
 // Concrete codecs land in later tasks:
 //   - PlainCodec  — sorted doc-id payload per slot.
-//   - RPCodec     — Re-Pair with a unique separator after each set, as the original PDL-RP
-//                   (dret::SeparatedRePairLists).
-//   - RPConcatCodec — Re-Pair over the bare concatenation of the sets (grammar::GCChunks).
+//   - SeparatedRPCodec — Re-Pair with a unique separator after each set, as the original PDL-RP
+//                   (dret::SeparatedRePairLists); the benchmarks' codec "rp" since 2026-12.
+//   - RPCodec     — Re-Pair over the bare concatenation of the sets (grammar::GCChunks); the
+//                   benchmarks' "rp-concat". It keeps its class name because a cached component's
+//                   file name carries the hash of its type's name (cache_components.h, TypeHash):
+//                   renaming it would orphan every cached PDL-RP list.
 //   - BCCodec     — dictionary-coded blocks (web-graph bicliques, vnmextract).
 //
 // All three carry the all-doc sentinel: at build time a node whose
@@ -222,7 +225,7 @@ class PlainCodec {
 static_assert(SetCodec<PlainCodec<>>,
               "PlainCodec<> must satisfy the SetCodec concept");
 
-// RPConcatCodec — RePair-compressed stored sets via grammar::GCChunks. All
+// RPCodec — RePair-compressed stored sets via grammar::GCChunks. All
 // slots share a single RePair grammar (built over the concatenated
 // per-slot doc-id sequences) plus per-slot compressed compact sequences;
 // a query expands its slot's compact sequence by recursively walking
@@ -249,9 +252,9 @@ static_assert(SetCodec<PlainCodec<>>,
 // it can be converted instead of rebuilt (see construct(DocListIdxPDL&)).
 template <typename TSLP = grammar::BasicSLP<sdsl::int_vector<>>,
           typename TChunks = grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>
-class RPConcatCodec {
+class RPCodec {
   template <typename, typename>
-  friend class RPConcatCodec;
+  friend class RPCodec;
 
  public:
   static constexpr std::string_view kListsKey = conf::kPdlDocListsRP;
@@ -262,13 +265,13 @@ class RPConcatCodec {
 
   using TStoredChunks = grammar::GCChunks<TSLP, /*kExpand=*/true, TChunks>;
 
-  RPConcatCodec() = default;
+  RPCodec() = default;
 
   // Converts a codec stored with another rule container -- in practice
   // RPCodecWithLengths -- keeping its rules and per-slot sequences as they are.
   // Into a BasicSLP the copy keeps the rules and leaves the length array behind.
   template <typename TOtherSLP>
-  explicit RPConcatCodec(const RPConcatCodec<TOtherSLP, TChunks>& t_other) : chunks_(t_other.chunks_) {}
+  explicit RPCodec(const RPCodec<TOtherSLP, TChunks>& t_other) : chunks_(t_other.chunks_) {}
 
   template <typename TGetSetAt>
   void Build(std::size_t t_n_slots, TGetSetAt&& t_get_set_at, std::size_t t_n_doc) {
@@ -344,27 +347,29 @@ class RPConcatCodec {
   TStoredChunks chunks_;
 };
 
-// RPConcatCodec's pre-2026-10 default: the same Re-Pair lists with a per-rule length
+// RPCodec's pre-2026-10 default: the same Re-Pair lists with a per-rule length
 // array they never read. Kept so cores cached with it can be converted.
-using RPCodecWithLengths = RPConcatCodec<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>>;
+using RPCodecWithLengths = RPCodec<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>>;
 
-static_assert(SetCodec<RPConcatCodec<>>,
-              "RPConcatCodec<> must satisfy the SetCodec concept");
+static_assert(SetCodec<RPCodec<>>,
+              "RPCodec<> must satisfy the SetCodec concept");
 
-// RPCodec — Re-Pair-compressed stored sets with a unique separator after each
+// SeparatedRPCodec — Re-Pair-compressed stored sets with a unique separator after each
 // set, as the original PDL-RP (Gagie et al. 2017; doclist's PDLTree::writeSets
 // writes "a unique endmarker for set i" after each set before irepair, and
 // readBlocks drops the endmarkers and renumbers the rules). A pair with a
 // separator occurs once, so no rule spans two sets and each set is a contiguous
 // run of the final sequence (dret::SeparatedRePairLists; the set starts are an
-// Elias-Fano bitvector). RPConcatCodec, dret's PDL-RP until 2026-12, ran Re-Pair
-// over the bare concatenation instead.
+// Elias-Fano bitvector). RPCodec, dret's PDL-RP until 2026-12, ran Re-Pair
+// over the bare concatenation instead. The benchmarks name this codec "rp" and
+// RPCodec "rp-concat"; the classes keep these names so RPCodec's cached lists
+// keep their file names (the type hash is the hash of the class name).
 //
 // The all-doc sentinel is the single value n_doc, as in the other codecs. An
 // empty set, which a PDL tree never stores (a stored node lists some document)
 // but SeparatedRePairLists cannot hold, is the single value n_doc + 1.
 template <typename TLists = SeparatedRePairLists<>>
-class RPCodec {
+class SeparatedRPCodec {
  public:
   static constexpr std::string_view kListsKey = conf::kPdlDocListsRPSep;
 
@@ -373,7 +378,7 @@ class RPCodec {
   // Expand emits doc ids in ascending order (the sets are stored sorted).
   static constexpr bool kExpandsSorted = true;
 
-  RPCodec() = default;
+  SeparatedRPCodec() = default;
 
   template <typename TGetSetAt>
   void Build(std::size_t t_n_slots, TGetSetAt&& t_get_set_at, std::size_t t_n_doc) {
@@ -427,8 +432,8 @@ class RPCodec {
   TLists lists_;
 };
 
-static_assert(SetCodec<RPCodec<>>,
-              "RPCodec<> must satisfy the SetCodec concept");
+static_assert(SetCodec<SeparatedRPCodec<>>,
+              "SeparatedRPCodec<> must satisfy the SetCodec concept");
 
 // BCCodec — Block / biClique-coded stored sets, mirroring drl's PDL-BC
 // (CSA::DocArray, drl/external/rlcsa/docarray.{h,cpp}). Each slot's set
@@ -899,14 +904,14 @@ void collectSizes(SizeReport& out,
 
 template <typename TSLP, typename TChunks>
 void collectSizes(SizeReport& out,
-                  const RPConcatCodec<TSLP, TChunks>& codec,
+                  const RPCodec<TSLP, TChunks>& codec,
                   const std::string& prefix = "") {
   for (const auto& f : codec.GetSizeReport()) append(out, prefix + f.name, f.bytes);
 }
 
 template <typename TLists>
 void collectSizes(SizeReport& out,
-                  const RPCodec<TLists>& codec,
+                  const SeparatedRPCodec<TLists>& codec,
                   const std::string& prefix = "") {
   for (const auto& f : codec.GetSizeReport()) append(out, prefix + f.name, f.bytes);
 }

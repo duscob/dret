@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "dret/cache_components.h"
 #include "dret/pdl/set_codecs.h"
 
 namespace {
@@ -25,8 +26,8 @@ using dret::pdl::BCCodec;
 using dret::pdl::DummyCodec;
 using dret::pdl::ExpandAllDoc;
 using dret::pdl::PlainCodec;
+using dret::pdl::SeparatedRPCodec;
 using dret::pdl::RPCodec;
-using dret::pdl::RPConcatCodec;
 using dret::pdl::SetCodec;
 using dret::pdl::StoredSet;
 
@@ -200,13 +201,13 @@ TEST(PDLPlainCodec, GetSizeReportNonzero) {
   }
 }
 
-// RPCodec tests (Re-Pair with a separator after each set). Acceptance:
+// SeparatedRPCodec tests (Re-Pair with a separator after each set). Acceptance:
 // expansion matches PlainCodec for the same selected sets, including
-// nested rules and the all-doc sentinel. RPConcatCodec (Re-Pair over the
+// nested rules and the all-doc sentinel. RPCodec (Re-Pair over the
 // bare concatenation) must match too, and is checked alongside.
 
+static_assert(SetCodec<SeparatedRPCodec<>>);
 static_assert(SetCodec<RPCodec<>>);
-static_assert(SetCodec<RPConcatCodec<>>);
 
 template <typename TCodec>
 std::vector<std::size_t> RPExpandAt(const TCodec& codec, std::size_t slot,
@@ -220,8 +221,8 @@ std::vector<std::size_t> RPExpandAt(const TCodec& codec, std::size_t slot,
 // source and confirm each slot's expansion matches.
 void ExpectPlainRPParity(const std::vector<StoredSet>& sets, std::size_t n_doc) {
   PlainCodec<> plain;
-  RPCodec<> rp;
-  RPConcatCodec<> concat;
+  SeparatedRPCodec<> rp;
+  RPCodec<> concat;
   plain.Build(sets.size(), SetSource(sets), n_doc);
   rp.Build(sets.size(), SetSource(sets), n_doc);
   concat.Build(sets.size(), SetSource(sets), n_doc);
@@ -287,14 +288,14 @@ TEST(PDLRPCodec, SerializeLoadRoundTripPreservesExpansions) {
       {false, {2}},
       {false, {0, 1, 2, 3, 4}},
   };
-  RPCodec<> codec;
+  SeparatedRPCodec<> codec;
   codec.Build(sets.size(), SetSource(sets), /*n_doc=*/5);
 
   std::stringstream ss;
   std::size_t bytes = codec.serialize(ss);
   EXPECT_GT(bytes, 0u);
 
-  RPCodec<> reloaded;
+  SeparatedRPCodec<> reloaded;
   reloaded.load(ss);
 
   EXPECT_EQ(reloaded.n_slots(), codec.n_slots());
@@ -306,7 +307,7 @@ TEST(PDLRPCodec, SerializeLoadRoundTripPreservesExpansions) {
 
 TEST(PDLRPCodec, GetSizeReportNonzero) {
   std::vector<StoredSet> sets = {{false, {1, 2, 3}}, {true, {}}};
-  RPCodec<> codec;
+  SeparatedRPCodec<> codec;
   codec.Build(sets.size(), SetSource(sets), /*n_doc=*/5);
 
   auto report = codec.GetSizeReport();
@@ -485,7 +486,7 @@ TEST(PDLRPCodec, ExpandEmptySlotInMixedFixtureEmitsNothing) {
       {false, {}},          // slot 0: empty
       {false, {2, 5, 7}},   // slot 1: non-empty so RePair has input
   };
-  RPCodec<> codec;
+  SeparatedRPCodec<> codec;
   codec.Build(sets.size(), SetSource(sets), /*n_doc=*/10);
 
   EXPECT_THAT(RPExpandAt(codec, 0, 10), testing::IsEmpty());
@@ -513,7 +514,7 @@ TEST(PDLRPCodec, ExpandLargeSet) {
   for (std::size_t i = 0; i < kNDoc; ++i) docs.push_back(i);
   ExpectPlainRPParity({{false, docs}}, kNDoc);
 
-  RPCodec<> rp;
+  SeparatedRPCodec<> rp;
   std::vector<StoredSet> sets = {{false, docs}};
   rp.Build(sets.size(), SetSource(sets), kNDoc);
   ExpectNoSentinelEverEmitted(rp, sets.size(), kNDoc);
@@ -541,7 +542,7 @@ TEST(PDLPlainCodec, AllDocSentinelExpandsBelowNDoc) {
 
 TEST(PDLRPCodec, AllDocSentinelExpandsBelowNDoc) {
   std::vector<StoredSet> sets = {{true, {}}, {false, {0, 1}}, {true, {}}};
-  RPCodec<> codec;
+  SeparatedRPCodec<> codec;
   codec.Build(sets.size(), SetSource(sets), /*n_doc=*/8);
   ExpectNoSentinelEverEmitted(codec, sets.size(), 8);
 }
@@ -698,7 +699,7 @@ TEST(PDLBCCodec, BuildIsAFunctionOfTheSeed) {
   EXPECT_NE(first, SerializedBC(sets, kNDoc, "2"));
 }
 
-// RPCodec stores each set as a contiguous run of its own: many repeated sets,
+// SeparatedRPCodec stores each set as a contiguous run of its own: many repeated sets,
 // where Re-Pair over the bare concatenation also builds rules across set
 // boundaries, still expand exactly, and an empty slot next to the all-doc
 // sentinel expands to nothing.
@@ -711,7 +712,7 @@ TEST(PDLRPCodec, ManyRepeatedSetsWithEmptyAndAllDocSlots) {
   }
   const std::size_t n_doc = 30;
   PlainCodec<> plain;
-  RPCodec<> rp;
+  SeparatedRPCodec<> rp;
   plain.Build(sets.size(), SetSource(sets), n_doc);
   rp.Build(sets.size(), SetSource(sets), n_doc);
   ASSERT_EQ(rp.n_slots(), sets.size());
@@ -719,6 +720,20 @@ TEST(PDLRPCodec, ManyRepeatedSetsWithEmptyAndAllDocSlots) {
     SCOPED_TRACE(testing::Message() << "slot " << s);
     ASSERT_EQ(RPExpandAt(rp, s, n_doc), ExpandAt(plain, s, n_doc));
   }
+}
+
+// A cached component's file name carries the hash of its type's name (dret::TypeHash), so renaming or
+// re-templating a codec orphans every list cached with it, and query mode silently rebuilds them. These
+// hashes are the ones in the campaign caches' file names (shannon, 2026-12): PDL's and GCDA's lists in
+// both codecs (..._pdl_doclists_rp[_sep]_<hash>_data.sdsl, ..._da_node_doclists_rp[_sep]_<hash>_data.sdsl).
+TEST(CacheTypeHash, CachedListsKeepTheirNames) {
+  EXPECT_EQ(dret::TypeHash<dret::pdl::RPCodec<>>(), "8757448161371649987");
+  using GcdaConcat = grammar::GCChunks<grammar::BasicSLP<sdsl::int_vector<>>, true,
+                                       grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+  EXPECT_EQ(dret::TypeHash<GcdaConcat>(), "13536888752273268386");
+  // Re-Pair with separators: PDL's from 2026-12, GCDA's since 0146988 (dret::SeparatedRePairLists).
+  EXPECT_EQ(dret::TypeHash<dret::pdl::SeparatedRPCodec<>>(), "8680911156291711599");
+  EXPECT_EQ(dret::TypeHash<dret::SeparatedRePairLists<>>(), "2919173507884129819");
 }
 
 }  // namespace

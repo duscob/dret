@@ -771,7 +771,7 @@ TEST_F(RMQSLPCacheReuseTest, rmq_bare_diff_reuses_gcda_nolists_grammar) {
 
 // A PDL-RP core cached with the pre-2026-10 codec (RPCodecWithLengths, whose
 // lists carry a per-rule length array they never read) and the same lists
-// without it (RPConcatCodec) share the tree and the selection; the lists
+// without it (RPCodec) share the tree and the selection; the lists
 // without lengths answer the same and are no larger.
 TEST_F(RMQSLPCacheReuseTest, pdl_rp_lists_without_lengths) {
   using S = ExternalGenericStorage;
