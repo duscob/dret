@@ -436,6 +436,22 @@ template <typename S>
 using DGCDAPlainSets = dret::dgcda::DocListIdxDGCDA<
     S, dret::Alphabet<>, sri::RIndexCount<S, dret::Alphabet<>>, dret::DifferentialLightSLP<>, PlainSets>;
 
+// The same with the Re-Pair lists separated per list (GCDASetsCodec::RP): unique separators, so no
+// rule spans two lists, and the list starts in Elias-Fano.
+using SepSets = dret::SeparatedRePairLists<>;
+template <typename S>
+using GCDASepSets =
+    dret::gcda::DocListIdxGCDA<S,
+                               dret::Alphabet<>,
+                               sri::RIndexCount<S, dret::Alphabet<>>,
+                               grammar::LightSLP<grammar::BasicSLP<sdsl::int_vector<>>,
+                                                 grammar::SampledSLP<>,
+                                                 grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>,
+                               SepSets>;
+template <typename S>
+using DGCDASepSets = dret::dgcda::
+    DocListIdxDGCDA<S, dret::Alphabet<>, sri::RIndexCount<S, dret::Alphabet<>>, dret::DifferentialLightSLP<>, SepSets>;
+
 template <typename TIndex>
 class DocListIndexSearchTypedTests : public BaseConfigTests<8> {
  protected:
@@ -468,6 +484,8 @@ using DocListIndexSearchTypes = ::testing::Types<
     dret::gcda::DocListIdxGCDA<ExternalGenericStorage>,
     GCDAPlainSets<ExternalGenericStorage>,
     DGCDAPlainSets<ExternalGenericStorage>,
+    GCDASepSets<ExternalGenericStorage>,
+    DGCDASepSets<ExternalGenericStorage>,
     dret::gcda::DocListIdxGCDA<ExternalGenericStorage,
                                dret::Alphabet<>,
                                sri::RIndexCount<ExternalGenericStorage, dret::Alphabet<>>,

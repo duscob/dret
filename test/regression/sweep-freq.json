@@ -1,6 +1,6 @@
 {
   "comment": "Every index bm_doc_list can compute document frequencies with, queried for frequencies (task). The answers are, per pattern, d:f for each document. regression.py runs it like sweep.json, against baseline/<collection>-freq.json.",
-  "spec_version": 2,
+  "spec_version": 3,
   "task": "frequency",
   "sweep": [
     {
@@ -54,8 +54,9 @@
         "combined"
       ],
       "sets": [
-        "rp",
-        "plain"
+        "rp-concat",
+        "plain",
+        "rp"
       ],
       "counts": [
         "plain"
@@ -73,6 +74,7 @@
         "light"
       ],
       "sets": [
+        "rp-concat",
         "rp"
       ],
       "counts": [

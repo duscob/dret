@@ -37,6 +37,18 @@ MakeIndex Make(DGCDASLPVariant t_slp, std::uint32_t t_bs, float t_sf) {
   }
 }
 
+MakeIndex Make(DGCDASLPVariant t_slp, GCDASetsCodec t_sets, std::uint32_t t_bs, float t_sf) {
+  switch (t_sets) {
+    case GCDASetsCodec::Plain:
+      return Make<dgcda::Sets_Plain>(t_slp, t_bs, t_sf);
+    case GCDASetsCodec::RPConcat:
+      return Make<dgcda::Sets_RPConcat>(t_slp, t_bs, t_sf);
+    case GCDASetsCodec::RP:
+    default:
+      return Make<dgcda::Sets_RP>(t_slp, t_bs, t_sf);
+  }
+}
+
 }  // namespace
 
 std::vector<Cell> Cells(const spec::DGCDASweep& t_sweep) {
@@ -56,8 +68,7 @@ std::vector<Cell> Cells(const spec::DGCDASweep& t_sweep) {
                                        {"sets", SetsValue(sets)},
                                        {"block-size", IntStr(bs)},
                                        {"storing-factor", SfStr(sf)}}),
-                    .make = sets == GCDASetsCodec::Plain ? Make<dgcda::Sets_Plain>(slp, bs, sf)
-                                                         : Make<dgcda::Sets_RP>(slp, bs, sf)};
+                    .make = Make(slp, sets, bs, sf)};
           // The cell's components and the samples of its differential grammar, taken every bs positions.
           cell.rebuild_prefixes = {
               dret::PrefixedKey(keys, dret::conf::kBlkSf, "da_", bs, sf),

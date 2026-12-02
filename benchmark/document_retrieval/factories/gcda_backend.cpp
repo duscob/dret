@@ -44,6 +44,18 @@ MakeIndex Make(GetDocEnum t_get_doc, std::uint32_t t_bs, float t_sf) {
   }
 }
 
+MakeIndex Make(GetDocEnum t_get_doc, GCDASetsCodec t_sets, std::uint32_t t_bs, float t_sf) {
+  switch (t_sets) {
+    case GCDASetsCodec::Plain:
+      return Make<gcda::Sets_Plain>(t_get_doc, t_bs, t_sf);
+    case GCDASetsCodec::RPConcat:
+      return Make<gcda::Sets_RPConcat>(t_get_doc, t_bs, t_sf);
+    case GCDASetsCodec::RP:
+    default:
+      return Make<gcda::Sets_RP>(t_get_doc, t_bs, t_sf);
+  }
+}
+
 }  // namespace
 
 std::vector<Cell> Cells(const spec::GCDABackendSweep& t_sweep) {
@@ -59,8 +71,7 @@ std::vector<Cell> Cells(const spec::GCDABackendSweep& t_sweep) {
                                        {"sets", SetsValue(sets)},
                                        {"block-size", IntStr(bs)},
                                        {"storing-factor", SfStr(sf)}}),
-                    .make = sets == GCDASetsCodec::Plain ? Make<gcda::Sets_Plain>(gd, bs, sf)
-                                                         : Make<gcda::Sets_RP>(gd, bs, sf)};
+                    .make = Make(gd, sets, bs, sf)};
           cell.block_size = bs;
           cell.storing_factor = sf;
           cells.push_back(std::move(cell));

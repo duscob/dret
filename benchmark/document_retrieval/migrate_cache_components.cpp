@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
           known = ForType<grammar::Chunks<>, gcda::Sets_Plain>(f, [&]<typename T>() {
                     Link(f, dret::CellKey(Keys(), kDaNodeDocListsPlain, cell), stats);
                   }) ||
-                  ForType<grammar::GCChunks<grammar::SLP<>>, gcda::Sets_RP>(f, [&]<typename T>() {
+                  ForType<grammar::GCChunks<grammar::SLP<>>, gcda::Sets_RPConcat>(f, [&]<typename T>() {
                     Link(f, dret::CellKey(Keys(), kDaNodeDocListsRP, cell), stats);
                   });
         } else if (what == "gcda_slp") {

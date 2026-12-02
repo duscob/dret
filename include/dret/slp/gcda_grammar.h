@@ -30,17 +30,21 @@
 #include "dret/slp/compact_louds_slp.h"
 #include "dret/slp/da_grammar.h"
 #include "dret/slp/differential_light_slp.h"
+#include "dret/slp/separated_rp_lists.h"
 #include "dret/slp/slp_components.h"
 
 namespace dret::gcda {
 
 // Key of the document lists of a cell's sampled nodes in a codec: bit-packed
-// (plain) or grammar-compressed (Re-Pair). The raw lists every codec is built
-// from are cached under the plain key in grammar::Chunks<>'s encoding.
+// (plain), grammar-compressed by Re-Pair over the bare concatenation (RP,
+// grammar::GCChunks) or with a unique separator after each list (RP-sep,
+// SeparatedRePairLists). The raw lists every codec is built from are cached
+// under the plain key in grammar::Chunks<>'s encoding.
 template <typename TSets>
 std::string NodeDocListsKey(const JSON& t_keys, const SampledTreeCell& t_cell) {
   constexpr bool kPlain = std::is_same_v<TSets, grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>> ||
                           std::is_same_v<TSets, grammar::Chunks<>>;
+  if constexpr (kIsSeparatedRePairLists<TSets>) return CellKey(t_keys, conf::kDaNodeDocListsRPSep, t_cell);
   return CellKey(t_keys, kPlain ? conf::kDaNodeDocListsPlain : conf::kDaNodeDocListsRP, t_cell);
 }
 
@@ -65,6 +69,9 @@ inline void construct(grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>& t
                Config& t_config,
                uint32_t t_block_size,
                float t_storing_factor);
+
+template <typename... Ts>
+void construct(SeparatedRePairLists<Ts...>& t_sets, Config& t_config, uint32_t t_block_size, float t_storing_factor);
 
 template <typename TSLP, typename TSampledSLP, typename TLeavesContainer>
 void construct(grammar::CombinedSLP<TSLP, TSampledSLP, TLeavesContainer>& t_cslp,
@@ -366,6 +373,20 @@ inline void construct(grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>& t
   sdsl::store_to_cache(t_sets, NodeDocListsKey<grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>(
                                    t_config.keys, {t_block_size, t_storing_factor}),
                        t_config, true);
+}
+
+//~~~~~~~
+
+
+// Re-Pair-compressed lists with a unique separator after each list (no rule spans two lists), built
+// from the raw lists of the cell.
+template <typename... Ts>
+void construct(SeparatedRePairLists<Ts...>& t_sets, Config& t_config, uint32_t t_block_size, float t_storing_factor) {
+  t_sets = SeparatedRePairLists<Ts...>(LoadRawNodeDocLists(t_config, t_block_size, t_storing_factor));
+  sdsl::store_to_cache(t_sets,
+                       NodeDocListsKey<SeparatedRePairLists<Ts...>>(t_config.keys, {t_block_size, t_storing_factor}),
+                       t_config,
+                       true);
 }
 
 }  // namespace dret::gcda

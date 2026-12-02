@@ -250,16 +250,20 @@ struct EnumTraits<GCDASetsCodec> {
   static constexpr bool has_default() { return true; }
   static constexpr GCDASetsCodec default_value() { return GCDASetsCodec::RP; }
 
+  // "rp" changed meaning in 2026-12 (spec_version 3): spec files go through detail::ParseSetsCodec,
+  // which checks the version.
   static std::optional<GCDASetsCodec> TryParse(std::string_view s) {
-    if (s == "rp")    return GCDASetsCodec::RP;
-    if (s == "plain") return GCDASetsCodec::Plain;
+    if (s == "rp")        return GCDASetsCodec::RP;
+    if (s == "rp-concat") return GCDASetsCodec::RPConcat;
+    if (s == "plain")     return GCDASetsCodec::Plain;
     return std::nullopt;
   }
 
   static const char* Name(GCDASetsCodec v) {
     switch (v) {
-      case GCDASetsCodec::RP:    return "RP";
-      case GCDASetsCodec::Plain: return "Plain";
+      case GCDASetsCodec::RP:       return "RP";
+      case GCDASetsCodec::RPConcat: return "RPConcat";
+      case GCDASetsCodec::Plain:    return "Plain";
     }
     return "UNKNOWN";
   }
