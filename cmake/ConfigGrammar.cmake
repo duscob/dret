@@ -4,7 +4,7 @@ include(FetchContent)
 FetchContent_Declare(
         ${ExternalProjectName}
         GIT_REPOSITORY https://github.com/duscob/grammar.git
-        GIT_TAG aadd61879bd9edb403a30669bdab99d357201492  # compact: Re-Pair hash rebuilt when deletion marks fill it
+        GIT_TAG 52c5c7ac911334b38ee078988253c40daa0bc95a  # compact: Re-Pair pair hash at load 0.50, rebuilt when deletion marks fill it
         FIND_PACKAGE_ARGS
 )
 
