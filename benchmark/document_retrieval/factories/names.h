@@ -187,6 +187,8 @@ inline const char* CodecValue(axes::PDLVariant t_v) {
   switch (t_v) {
     case axes::PDLVariant::RP:
       return "rp";
+    case axes::PDLVariant::RPConcat:
+      return "rp-concat";
     case axes::PDLVariant::BC:
       return "bc";
     case axes::PDLVariant::Plain:

@@ -7,7 +7,12 @@
 //
 // Concrete codecs land in later tasks:
 //   - PlainCodec  — sorted doc-id payload per slot.
-//   - RPCodec     — RePair-compressed payload, recursively expanded.
+//   - SeparatedRPCodec — Re-Pair with a unique separator after each set, as the original PDL-RP
+//                   (dret::SeparatedRePairLists); the benchmarks' codec "rp" since 2026-12.
+//   - RPCodec     — Re-Pair over the bare concatenation of the sets (grammar::GCChunks); the
+//                   benchmarks' "rp-concat". It keeps its class name because a cached component's
+//                   file name carries the hash of its type's name (cache_components.h, TypeHash):
+//                   renaming it would orphan every cached PDL-RP list.
 //   - BCCodec     — dictionary-coded blocks (web-graph bicliques, vnmextract).
 //
 // All three carry the all-doc sentinel: at build time a node whose
@@ -52,6 +57,7 @@
 
 #include "dret/config.h"
 #include "dret/size_report.h"
+#include "dret/slp/separated_rp_lists.h"
 
 #ifndef VNMEXTRACT_EXE
 #define VNMEXTRACT_EXE "vnmextract"
@@ -347,6 +353,87 @@ using RPCodecWithLengths = RPCodec<grammar::SLP<sdsl::int_vector<>, sdsl::int_ve
 
 static_assert(SetCodec<RPCodec<>>,
               "RPCodec<> must satisfy the SetCodec concept");
+
+// SeparatedRPCodec — Re-Pair-compressed stored sets with a unique separator after each
+// set, as the original PDL-RP (Gagie et al. 2017; doclist's PDLTree::writeSets
+// writes "a unique endmarker for set i" after each set before irepair, and
+// readBlocks drops the endmarkers and renumbers the rules). A pair with a
+// separator occurs once, so no rule spans two sets and each set is a contiguous
+// run of the final sequence (dret::SeparatedRePairLists; the set starts are an
+// Elias-Fano bitvector). RPCodec, dret's PDL-RP until 2026-12, ran Re-Pair
+// over the bare concatenation instead. The benchmarks name this codec "rp" and
+// RPCodec "rp-concat"; the classes keep these names so RPCodec's cached lists
+// keep their file names (the type hash is the hash of the class name).
+//
+// The all-doc sentinel is the single value n_doc, as in the other codecs. An
+// empty set, which a PDL tree never stores (a stored node lists some document)
+// but SeparatedRePairLists cannot hold, is the single value n_doc + 1.
+template <typename TLists = SeparatedRePairLists<>>
+class SeparatedRPCodec {
+ public:
+  static constexpr std::string_view kListsKey = conf::kPdlDocListsRPSep;
+
+  using size_type = std::size_t;
+
+  // Expand emits doc ids in ascending order (the sets are stored sorted).
+  static constexpr bool kExpandsSorted = true;
+
+  SeparatedRPCodec() = default;
+
+  template <typename TGetSetAt>
+  void Build(std::size_t t_n_slots, TGetSetAt&& t_get_set_at, std::size_t t_n_doc) {
+    grammar::Chunks<std::vector<std::size_t>, std::vector<std::size_t>> tmp;
+    for (std::size_t s = 0; s < t_n_slots; ++s) {
+      StoredSet set = t_get_set_at(s);
+      if (set.contains_all) {
+        tmp.Insert(t_n_doc);
+      } else if (set.docs.empty()) {
+        tmp.Insert(t_n_doc + 1);
+      } else {
+        tmp.Insert(set.docs.begin(), set.docs.end());
+      }
+    }
+    lists_ = TLists(tmp);
+  }
+
+  template <typename TReport>
+  void Expand(std::size_t t_slot, std::size_t t_n_doc, TReport&& t_report) const {
+    const auto v = lists_[t_slot + 1];  // 1-indexed, as grammar::Chunks
+    if (v.size() == 1 && static_cast<std::size_t>(v[0]) >= t_n_doc) {
+      if (v[0] == t_n_doc) ExpandAllDoc(t_n_doc, std::forward<TReport>(t_report));
+      return;  // n_doc + 1: an empty set
+    }
+    for (auto x : v) t_report(static_cast<std::size_t>(x));
+  }
+
+  std::size_t serialize(std::ostream& out,
+                        sdsl::structure_tree_node* v = nullptr,
+                        const std::string& name = "") const {
+    auto* child = sdsl::structure_tree::add_child(v, name, sdsl::util::class_name(*this));
+    auto bytes = lists_.serialize(out, child, "lists");
+    sdsl::structure_tree::add_size(child, bytes);
+    return bytes;
+  }
+
+  void load(std::istream& in) { lists_.load(in); }
+
+  std::size_t n_slots() const { return lists_.size(); }
+
+  SizeReport GetSizeReport() const {
+    SizeReport r;
+    append(r, "rules", sdsl::size_in_bytes(lists_.GetSLP()));
+    append(r, "sequence", sdsl::size_in_bytes(lists_.GetSequence()));
+    // The number of sets (8 bytes) goes with the starts, so the three add up to serialize().
+    append(r, "starts", sdsl::size_in_bytes(lists_.GetStarts()) + sizeof(std::uint64_t));
+    return r;
+  }
+
+ private:
+  TLists lists_;
+};
+
+static_assert(SetCodec<SeparatedRPCodec<>>,
+              "SeparatedRPCodec<> must satisfy the SetCodec concept");
 
 // BCCodec — Block / biClique-coded stored sets, mirroring drl's PDL-BC
 // (CSA::DocArray, drl/external/rlcsa/docarray.{h,cpp}). Each slot's set
@@ -818,6 +905,13 @@ void collectSizes(SizeReport& out,
 template <typename TSLP, typename TChunks>
 void collectSizes(SizeReport& out,
                   const RPCodec<TSLP, TChunks>& codec,
+                  const std::string& prefix = "") {
+  for (const auto& f : codec.GetSizeReport()) append(out, prefix + f.name, f.bytes);
+}
+
+template <typename TLists>
+void collectSizes(SizeReport& out,
+                  const SeparatedRPCodec<TLists>& codec,
                   const std::string& prefix = "") {
   for (const auto& f : codec.GetSizeReport()) append(out, prefix + f.name, f.bytes);
 }

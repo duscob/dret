@@ -89,6 +89,13 @@ using IdxRP = dret::pdl::DocListIdxPDLRP<
     TGetDocs>;
 
 template <typename TStorage, typename TGetDocs = GetDocsDA<TStorage>>
+using IdxRPConcat = dret::pdl::DocListIdxPDLRPConcat<
+    TStorage,
+    dret::Alphabet<>,
+    sri::RIndexCount<TStorage, dret::Alphabet<>>,
+    TGetDocs>;
+
+template <typename TStorage, typename TGetDocs = GetDocsDA<TStorage>>
 using IdxBC = dret::pdl::DocListIdxPDLBC<
     TStorage,
     dret::Alphabet<>,

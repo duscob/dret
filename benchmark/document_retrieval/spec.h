@@ -9,7 +9,8 @@
 // Schema (informal):
 //
 //   {
-//     "spec_version": 3,    (the RMQ core names, see ParseRmqCore; GCDA's "sets", see ParseSetsCodec)
+//     "spec_version": 4,    (the RMQ core names, see ParseRmqCore; GCDA's "sets", see ParseSetsCodec;
+//                            PDL's "codec", see ParsePdlCodec)
 //     "mode":     "query" | "construct",
 //     "dataset":  { "dir": "...", "name": "...", "patterns": "...",
 //                   "data_width": 8, "sa_algo": "SDSL_LIBDIVSUFSORT",
@@ -253,12 +254,12 @@ inline Mode ParseMode(const std::string& s) {
 //   2026-11 (version 2, current): the plain names are the published algorithms,
 //     which stop by marking (Sadakane 2007; Gagie et al. 2017; CMR20), and
 //     "sada-v" / "ilcp-v" / "cilcp-v" are dret's value-rule variants.
-//   2026-12 (version 3): no change to the cores; see ParseSetsCodec.
+//   2026-12 (versions 3 and 4): no change to the cores; see ParseSetsCodec and ParsePdlCodec.
 // A spec without spec_version may use only the unambiguous names ("-l" for the
 // marking cores, "-v" for the value cores): a plain name there could mean either
 // core, and reading it the wrong way would run the other core with plausible
 // results. The "-s" spellings are rejected in every version.
-inline constexpr int kSpecVersion = 3;
+inline constexpr int kSpecVersion = 4;
 
 inline axes::CoreKind ParseRmqCore(const std::string& s, int t_version) {
   using axes::CoreKind;
@@ -370,7 +371,7 @@ inline std::vector<float> ParseStoringFactors(const nlohmann::json& j, const std
 //     over the bare concatenation of the lists, and "rp-sep" Re-Pair with separators;
 //   2026-12 (version 3, current): "rp", now the default, is Re-Pair with separators and
 //     "rp-concat" the bare concatenation.
-// So "rp" is accepted only under version 3, and "rp-sep" in no version: an old spec that says "rp"
+// So "rp" is accepted only from version 3 on, and "rp-sep" in no version: an old spec that says "rp"
 // would otherwise build the other codec, whose sizes are plausible. A spec that omits "sets" gets
 // the current default in every version.
 inline axes::GCDASetsCodec ParseSetsCodec(const std::string& s, int t_version) {
@@ -380,7 +381,7 @@ inline axes::GCDASetsCodec ParseSetsCodec(const std::string& s, int t_version) {
   if (s == "rp" && t_version < 3)
     throw std::invalid_argument("sets: 'rp' meant Re-Pair over the bare concatenation before spec_version 3 "
                                 "and means Re-Pair with separators since; write 'rp-concat' for the former, "
-                                "or set spec_version 3");
+                                "or set spec_version " + std::to_string(kSpecVersion));
   const auto parsed = axes::EnumTraits<axes::GCDASetsCodec>::TryParse(s);
   if (!parsed) throw std::invalid_argument("sets: unknown value '" + s + "'");
   return *parsed;
@@ -390,6 +391,20 @@ inline std::vector<axes::GCDASetsCodec> ParseSets(const nlohmann::json& j, const
                                                   int t_version) {
   return ParseListWith<axes::GCDASetsCodec>(j, "sets", t_fallback,
                                             [t_version](const std::string& c) { return ParseSetsCodec(c, t_version); });
+}
+
+// PDL's stored-set codec, versioned the same way one version later: up to version 3 (2026-12-01),
+// "rp" was Re-Pair over the bare concatenation of the sets; since version 4 it is Re-Pair with a
+// separator after each set, as the original PDL-RP, and "rp-concat" the bare concatenation. So "rp"
+// is accepted only from version 4 on.
+inline axes::PDLVariant ParsePdlCodec(const std::string& s, int t_version) {
+  if (s == "rp" && t_version < 4)
+    throw std::invalid_argument("pdl.codec: 'rp' meant Re-Pair over the bare concatenation of the sets before "
+                                "spec_version 4 and means Re-Pair with separators since; write 'rp-concat' for "
+                                "the former, or set spec_version 4");
+  const auto parsed = axes::EnumTraits<axes::PDLVariant>::TryParse(s);
+  if (!parsed) throw std::invalid_argument("codec: unknown value '" + s + "'");
+  return *parsed;
 }
 
 inline GCDASweep ParseGCDA(const nlohmann::json& j, int t_version) {
@@ -452,9 +467,10 @@ inline GCDAOccsSweep ParseGCDAOccs(const nlohmann::json& j) {
   return s;
 }
 
-inline PDLSweep ParsePDL(const nlohmann::json& j) {
+inline PDLSweep ParsePDL(const nlohmann::json& j, int t_version) {
   PDLSweep s;
-  s.codec = ParseEnumList<axes::PDLVariant>(j, "codec", s.codec);
+  s.codec = ParseListWith<axes::PDLVariant>(
+      j, "codec", s.codec, [t_version](const std::string& c) { return ParsePdlCodec(c, t_version); });
   s.get_doc = ParseEnumList<axes::GetDocEnum>(j, "get_doc", s.get_doc);
   s.policy = ParseEnumList<axes::PDLStoragePolicy>(j, "policy", s.policy);
   s.gcda_slp = ParseEnumList<axes::GCDASLPVariant>(j, "gcda_slp", s.gcda_slp);
@@ -494,7 +510,7 @@ inline FamilySweep ParseFamilyBlock(const nlohmann::json& j, int t_version) {
   if (family == "rmq")     return ParseRMQ(j, t_version);
   if (family == "rmq_freq") return ParseRMQFreq(j, t_version);
   if (family == "gcda_occs") return ParseGCDAOccs(j);
-  if (family == "pdl")     return ParsePDL(j);
+  if (family == "pdl")     return ParsePDL(j, t_version);
   if (family == "brute")   return ParseBrute(j);
   if (family == "gcda_backend") return ParseGCDABackend(j, t_version);
   throw std::invalid_argument("sweep block: unknown family '" + family + "'");

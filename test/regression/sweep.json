@@ -1,6 +1,6 @@
 {
   "comment": "One cell of every family, representation, backend, codec and policy bm_doc_list can build. The regression harness (regression.py) runs it on small collections and compares answers and sizes with a recorded baseline. Small parameters keep it fast; storing factor inf covers the leaves-only rule.",
-  "spec_version": 3,
+  "spec_version": 4,
   "sweep": [
     { "family": "brute", "kind": ["r-index", "sr-index", "da", "rlcsa", "count"], "sampling_size": [16] },
 
@@ -20,7 +20,7 @@
     { "family": "rmq", "core": ["ilcp-v", "cilcp-v"], "get_doc": ["da"], "run_values": ["iv", "vv"] },
     { "family": "rmq", "core": ["sada-v"], "get_doc": ["da"], "prev_doc": ["dv", "vv"] },
 
-    { "family": "pdl", "codec": ["plain", "rp", "bc"], "get_doc": ["da"],
+    { "family": "pdl", "codec": ["plain", "rp", "rp-concat", "bc"], "get_doc": ["da"],
       "policy": ["occurrence_weighted", "list_weighted", "leaves_only", "all_internal"],
       "block_size": [256], "storing_factor": [4] },
     { "family": "pdl", "codec": ["plain"], "get_doc": ["slp", "slp_ns", "dslp", "sa_phi_r", "sa_phi_sr", "rlcsa"],

@@ -137,7 +137,7 @@ TEST_F(DocListIdxPDLPlainSmokeTest, MatchesBruteForce) {
   }
 }
 
-// Same fixture and patterns, but the RPCodec
+// Same fixture and patterns, but the SeparatedRPCodec
 // (RePair-compressed slots) variant must produce identical output.
 class DocListIdxPDLRPSmokeTest : public DocListIdxPDLPlainSmokeTest {};
 
