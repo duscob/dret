@@ -14,7 +14,9 @@
 //
 //   PositionAt(d, i)  d at suffix-array position i (the cores that know the position hand it over
 //                     through ReportPosition below)
-//   Weighted(d, f)    d occurs f times in a part of the range (a stored list with counts)
+//   Weighted(d, f)    d occurs f times in a part of the range (a stored list with counts, or a run of
+//                     a backend that expands by runs); the frequency cores take a sink with it for a
+//                     frequency query, so a listing sink has none
 //
 // A sink is also callable as a position report, operator()(d) == Position(d), so it can be handed
 // to a backend's range expansion directly.

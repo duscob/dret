@@ -125,12 +125,42 @@ class RlzDATest : public BaseConfigTests<8> {
     };
     ASSERT_EQ(range(0, t_seq.size()), t_seq) << what;
 
+    // ExpandRuns: the runs, expanded, are the range; none is empty; the run count is at most the
+    // positions' and at least the range's maximal runs.
+    auto by_runs = [&rlz, &what](std::size_t b, std::size_t e) {
+      std::vector<uint64_t> got;
+      std::size_t calls = 0;
+      auto report = [&](std::size_t d, std::size_t l) {
+        EXPECT_GT(l, 0u) << what;
+        ++calls;
+        got.insert(got.end(), l, d);
+      };
+      rlz.ExpandRuns(b, e, report);
+      return std::pair{got, calls};
+    };
+    auto maximal_runs = [&t_seq](std::size_t b, std::size_t e) {
+      std::size_t r = b < e;
+      for (std::size_t i = b + 1; i < e; ++i) r += t_seq[i] != t_seq[i - 1];
+      return r;
+    };
+    {
+      const auto [got, calls] = by_runs(0, t_seq.size());
+      ASSERT_EQ(got, t_seq) << what;
+      EXPECT_GE(calls, maximal_runs(0, t_seq.size())) << what;
+      // No reference: every phrase is a run, maximal but where the parse chunks cut it, and each is
+      // one call.
+      if (t_p.selection == Selection::kNone)
+        EXPECT_LE(calls, maximal_runs(0, t_seq.size()) + (t_seq.size() - 1) / t_chunk) << what;
+    }
+
     std::mt19937_64 rng(t_seq.size() + t_p.segment);
     for (int k = 0; k < 300; ++k) {
       std::size_t b = rng() % t_seq.size(), e = rng() % (t_seq.size() + 1);
       if (b > e) std::swap(b, e);
       ASSERT_EQ(range(b, e), std::vector<uint64_t>(t_seq.begin() + b, t_seq.begin() + e))
           << what << " " << b << " " << e;
+      ASSERT_EQ(by_runs(b, e).first, std::vector<uint64_t>(t_seq.begin() + b, t_seq.begin() + e))
+          << what << " runs " << b << " " << e;
 
       if (b == e) continue;
       const std::size_t stop = 1 + rng() % (e - b);

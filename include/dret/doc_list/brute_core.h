@@ -2,7 +2,8 @@
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/24/26.
 //
 // Brute force over a backend: the document of every position of [sp, ep), read by the backend
-// (backend/backend.h), into the sink, which keeps each document once. No precomputation. Over the
+// (backend/backend.h), into the sink, which keeps each document once. No precomputation. A backend
+// that stores runs (the RLZ and run-length DAs) hands over a run at a time (ExpandRuns). Over the
 // plain DA, SA-Phi or the RLCSA it is Brute-DA / Brute-SAPhi / Brute-RLCSA (doc_list_brute_backend.h);
 // over a GCDA grammar without its lists, Brute-GCDA (doc_list_slp.h).
 //
@@ -49,11 +50,24 @@ class BruteCore : public FieldsComponent<BruteCore<TStorage, t_width, TBackend>,
 
   BruteCore() = default;
 
-  // A reference to the sink, not the sink: some expansions take their report by value.
+  // A reference to the sink, not the sink: some expansions take their report by value. A backend that
+  // expands by runs hands each run over in one call: with its length to a sink that takes counts
+  // (Weighted, frequencies), else as a document that occurs (Listed, listing). Not Weighted for
+  // listing: the frequency cores read a sink with Weighted as a frequency query.
   template <typename TSink>
   void Query(std::size_t t_sp, std::size_t t_ep, std::size_t /*t_m*/, TSink& t_sink) const {
-    auto position = [&t_sink](auto d) { t_sink.Position(static_cast<std::size_t>(d)); };
-    backend_(t_sp, t_ep, position);
+    if constexpr (::dret::backend::ExpandsRuns<TBackend>) {
+      auto run = [&t_sink](std::size_t d, std::size_t l) {
+        if constexpr (requires { t_sink.Weighted(d, l); })
+          t_sink.Weighted(d, l);
+        else
+          t_sink.Listed(d);
+      };
+      backend_.ExpandRuns(t_sp, t_ep, run);
+    } else {
+      auto position = [&t_sink](auto d) { t_sink.Position(static_cast<std::size_t>(d)); };
+      backend_(t_sp, t_ep, position);
+    }
   }
 
   template <typename TPattern>

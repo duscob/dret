@@ -42,6 +42,10 @@ struct AnyUntil {
 struct AnyReport {
   void operator()(std::size_t) const {}
 };
+// A run report callable (a document and how many consecutive positions it takes), for the check below.
+struct AnyRunReport {
+  void operator()(std::size_t, std::size_t) const {}
+};
 }  // namespace internal
 
 template <typename T>
@@ -49,6 +53,14 @@ concept DocArrayBackend = requires(const T& t_backend, std::size_t t_i, internal
   { t_backend(t_i) } -> std::convertible_to<std::size_t>;
   t_backend(t_i, t_i, t_report);
   t_backend.ExpandUntil(t_i, t_i, internal::AnyUntil{});
+};
+
+// The backend expands a range by runs: ExpandRuns(b, e, f) calls f(d, l) for consecutive stretches of
+// [b, e), in order, l positions of document d each, with sum l = e - b. Adjacent calls may repeat a
+// document (a backend reports the runs it stores, not maximal ones).
+template <typename T>
+concept ExpandsRuns = requires(const T& t_backend, std::size_t t_i, internal::AnyRunReport& t_report) {
+  t_backend.ExpandRuns(t_i, t_i, t_report);
 };
 
 // The backend finds the suffix-array range of a pattern itself.

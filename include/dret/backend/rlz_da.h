@@ -98,6 +98,32 @@ class RlzDA : public FieldsComponent<RlzDA<TStorage, t_width, TStarts>, TStorage
     });
   }
 
+  // Expansion of [b, e) by runs (backend.h, ExpandsRuns): a run phrase is one call, and so is each
+  // stretch of equal documents inside a copy (the reference holds the DA's runs too).
+  template <typename TReport>
+  void ExpandRuns(std::size_t t_b, std::size_t t_e, TReport& t_report) const {
+    std::size_t d = 0, l = 0;  // the stretch of copied positions not reported yet
+    auto flush = [&] {
+      if (l) t_report(d, l);
+      l = 0;
+    };
+    ScanPhrases(
+        t_b,
+        t_e,
+        [&](std::size_t t_d, std::size_t t_l) {
+          flush();
+          t_report(t_d, t_l);
+          return true;
+        },
+        [&](std::size_t t_d) {
+          if (l && t_d != d) flush();
+          d = t_d;
+          ++l;
+          return true;
+        });
+    flush();
+  }
+
   // In-order expansion of [b, e) that stops once f returns false.
   template <typename F>
   void ExpandUntil(std::size_t t_b, std::size_t t_e, F&& t_f) const {
@@ -156,6 +182,21 @@ class RlzDA : public FieldsComponent<RlzDA<TStorage, t_width, TStarts>, TStorage
   // t_emit(d) for the positions of [b, e) in order, until it returns false.
   template <typename TEmit>
   void Scan(std::size_t t_b, std::size_t t_e, TEmit&& t_emit) const {
+    ScanPhrases(
+        t_b,
+        t_e,
+        [&t_emit](std::size_t d, std::size_t l) {
+          for (; l > 0; --l)
+            if (!t_emit(d)) return false;
+          return true;
+        },
+        t_emit);
+  }
+
+  // The phrases over [b, e) in order: t_run(d, l) for the l positions of a run phrase inside the
+  // range, t_copy(d) for each position of a copy; either stops the scan by returning false.
+  template <typename TRun, typename TCopy>
+  void ScanPhrases(std::size_t t_b, std::size_t t_e, TRun&& t_run, TCopy&& t_copy) const {
     if (t_b >= t_e) return;
     const std::size_t n = starts_->size();
     const std::size_t z = sources_->size();
@@ -183,12 +224,11 @@ class RlzDA : public FieldsComponent<RlzDA<TStorage, t_width, TStarts>, TStorage
       const std::size_t end = next < t_e ? next : t_e;
       const std::size_t p = (*sources_)[x];
       if (p >= m_) {
-        const std::size_t d = p - m_;
-        for (; i < end; ++i)
-          if (!t_emit(d)) return;
+        if (!t_run(p - m_, end - i)) return;
+        i = end;
       } else {
         for (std::size_t j = p + (i - start); i < end; ++i, ++j)
-          if (!t_emit(static_cast<std::size_t>((*ref_)[j]))) return;
+          if (!t_copy(static_cast<std::size_t>((*ref_)[j]))) return;
       }
       if (end == t_e) return;
       ++x;
