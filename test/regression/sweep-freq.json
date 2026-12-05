@@ -35,6 +35,33 @@
       }
     },
     {
+      "family": "brute",
+      "kind": [
+        "rlz"
+      ],
+      "rlz": {
+        "ref": [
+          "kmer"
+        ],
+        "update": [
+          "zero"
+        ],
+        "ref_fraction": [
+          0.01
+        ],
+        "segment": [
+          256
+        ],
+        "k": [
+          8
+        ],
+        "runs": [
+          true,
+          false
+        ]
+      }
+    },
+    {
       "family": "slp_ns",
       "tslp": [
         "iv",

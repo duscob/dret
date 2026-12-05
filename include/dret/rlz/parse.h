@@ -21,10 +21,8 @@
 #pragma once
 
 #include <algorithm>
-#include <atomic>
 #include <cstdint>
 #include <stdexcept>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -32,6 +30,7 @@
 #include <sdsl/qsufsort.hpp>
 #include <sdsl/util.hpp>
 
+#include "dret/rlz/parallel.h"
 #include "dret/rlz/params.h"
 #include "dret/rlz/reference.h"
 
@@ -149,18 +148,9 @@ inline RawParse ParseDA(const sdsl::int_vector<>& t_da,
   const uint64_t n_chunks = (n + t_chunk - 1) / t_chunk;
   std::vector<RawParse> parts(n_chunks);
 
-  uint64_t threads = t_threads ? t_threads : std::max(1u, std::thread::hardware_concurrency());
-  threads = std::max<uint64_t>(1, std::min(threads, n_chunks));
-  std::atomic<uint64_t> next{0};
-  auto work = [&] {
-    for (uint64_t c; (c = next.fetch_add(1)) < n_chunks;)
-      ParseRange(t_da, matcher, t_runs, c * t_chunk, std::min(n, (c + 1) * t_chunk), parts[c]);
-  };
-  {
-    std::vector<std::jthread> pool;
-    for (uint64_t t = 1; t < threads; ++t) pool.emplace_back(work);
-    work();
-  }
+  ParallelFor(n_chunks, t_threads, [&](uint64_t c) {
+    ParseRange(t_da, matcher, t_runs, c * t_chunk, std::min(n, (c + 1) * t_chunk), parts[c]);
+  });
 
   RawParse parse;
   uint64_t z = 0;

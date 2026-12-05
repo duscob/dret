@@ -67,6 +67,7 @@ set(SOURCE_FILES
 
         # rlz/: the RLZ parse of the DA (the reference, the greedy parse, pruning).
         ${PROJECT_SOURCE_DIR}/include/dret/rlz/params.h
+        ${PROJECT_SOURCE_DIR}/include/dret/rlz/parallel.h
         ${PROJECT_SOURCE_DIR}/include/dret/rlz/reference.h
         ${PROJECT_SOURCE_DIR}/include/dret/rlz/parse.h
 

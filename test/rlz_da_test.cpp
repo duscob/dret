@@ -81,6 +81,19 @@ std::vector<Params> ParamGrid() {
           p.prune = prune;
           grid.push_back(p);
         }
+  for (double f : {0.005, 0.1, 1.0})
+    for (uint32_t s : {1u, 7u, 64u})
+      for (bool runs : {true, false}) {
+        Params p;
+        p.selection = Selection::kKmer;
+        p.ref_fraction = f;
+        p.segment = s;
+        p.k = std::min(4u, s);
+        p.runs = runs;
+        grid.push_back(p);
+        p.zero = true;
+        grid.push_back(p);
+      }
   return grid;
 }
 
@@ -217,6 +230,59 @@ TEST_F(RlzDATest, TheParseDoesNotDependOnTheThreadCount) {
   EXPECT_TRUE(one.ref == eight.ref);
 }
 
+// One block repeated over most of the DA, the rest distinct: a reference of one segment is the block.
+TEST_F(RlzDATest, KmerSelectionTakesTheMostFrequentBlock) {
+  const uint32_t s = 64;
+  auto block = RandomSeq(s, 1000, 7);
+  std::vector<uint64_t> seq;
+  uint64_t fresh = 1000;
+  for (int g = 0; g < 40; ++g)
+    for (uint32_t i = 0; i < s; ++i) seq.push_back(g < 10 ? fresh++ : block[i]);
+  Params p;
+  p.selection = Selection::kKmer;
+  p.segment = s;
+  p.k = 4;
+  p.ref_fraction = 1.0 / 40;
+  p.prune = false;
+  const auto ref = dret::rlz::SelectReference(ToIV(seq), p);
+  ASSERT_EQ(ref.size(), s);
+  for (uint32_t i = 0; i < s; ++i) EXPECT_EQ(ref[i], block[i]) << i;
+  // The paper's update lowers a k-mer's frequency only by its occurrences in the chosen segment (here
+  // from 30 to 29), so a second copy of the block still outscores the distinct segments.
+  p.ref_fraction = 2.0 / 40;
+  const auto two = dret::rlz::SelectReference(ToIV(seq), p);
+  ASSERT_EQ(two.size(), 2 * s);
+  for (uint32_t i = 0; i < 2 * s; ++i) EXPECT_EQ(two[i], block[i % s]) << i;
+  // Liao et al.'s update zeroes the block's k-mers: the other segment is one of the distinct ones
+  // (which one depends on the counter collisions of a table this small), before the block in DA order.
+  p.zero = true;
+  const auto zeroed = dret::rlz::SelectReference(ToIV(seq), p);
+  ASSERT_EQ(zeroed.size(), 2 * s);
+  ASSERT_GE(zeroed[0], 1000u);
+  EXPECT_EQ((zeroed[0] - 1000) % s, 0u);
+  for (uint32_t i = 0; i < s; ++i) EXPECT_EQ(zeroed[i], zeroed[0] + i) << i;
+  for (uint32_t i = 0; i < s; ++i) EXPECT_EQ(zeroed[s + i], block[i]) << i;
+}
+
+TEST_F(RlzDATest, KmerSelectionDoesNotDependOnTheThreadCount) {
+  const auto seq = RepetitiveSeq(8);
+  Params p;
+  p.selection = Selection::kKmer;
+  p.ref_fraction = 0.05;
+  p.segment = 32;
+  p.k = 6;
+  p.threads = 1;
+  const auto one = dret::rlz::SelectReference(ToIV(seq), p);
+  p.threads = 8;
+  const auto eight = dret::rlz::SelectReference(ToIV(seq), p);
+  EXPECT_TRUE(one == eight);
+  p.zero = true;
+  const auto zero_eight = dret::rlz::SelectReference(ToIV(seq), p);
+  p.threads = 1;
+  EXPECT_TRUE(zero_eight == dret::rlz::SelectReference(ToIV(seq), p));
+  EXPECT_EQ(one.size(), dret::rlz::SegmentsWanted(seq.size(), p) * 32);
+}
+
 TEST_F(RlzDATest, TheTermNamesEveryParameterThatChangesTheParse) {
   Params p;
   EXPECT_EQ(dret::rlz::Term(p), "rnd-f0.01-s1024-seed0");
@@ -224,6 +290,12 @@ TEST_F(RlzDATest, TheTermNamesEveryParameterThatChangesTheParse) {
   p.prune = false;
   p.threads = 4;
   EXPECT_EQ(dret::rlz::Term(p), "rnd-f0.01-s1024-seed0-r1-noprune");
+  p.selection = Selection::kKmer;
+  EXPECT_EQ(dret::rlz::Term(p), "km-f0.01-s1024-k8-p0.5-r1-noprune");
+  p.zero = true;
+  EXPECT_EQ(dret::rlz::Term(p), "km-f0.01-s1024-k8-p0.5-zero-r1-noprune");
+  p.k = 2000;
+  EXPECT_THROW(dret::rlz::Validate(p), std::invalid_argument);
   p.selection = Selection::kNone;
   EXPECT_THROW(dret::rlz::Validate(p), std::invalid_argument);
   p.runs = true;

@@ -34,8 +34,10 @@
 //       { "family": "brute", "kind": ["r-index"], "sampling_size": [16] }
 //       { "family": "brute", "kind": ["da", "rlcsa"] }   (brute force over the DA / RLCSA backend)
 //       { "family": "brute", "kind": ["rlz", "rle"],     (over the RLZ / run-length DA, backend/rlz_da.h)
-//                            "rlz": { "ref_fraction": [0.01], "segment": [1024], "seed": [0],
-//                                     "runs": [true, false], "prune": true } }
+//                            "rlz": { "ref": ["rnd", "kmer"], "ref_fraction": [0.01], "segment": [1024],
+//                                     "seed": [0], "k": [8], "p": [0.5], "update": ["sub", "zero"],
+//                                     "runs": [true, false],
+//                                     "prune": true } }
 //     ]
 //   }
 //
@@ -208,9 +210,14 @@ struct GCDABackendSweep {
 // The parse grid of the RLZ-compressed DA (dret/rlz/params.h): every combination is one parse. The
 // run-length DA (no reference) has no axes. Read by every family that lists an RLZ backend.
 struct RlzAxes {
+  std::vector<std::string> ref{"rnd"};  // "rnd" (random segments) or "kmer" (by their k-mers)
   std::vector<double> ref_fraction{0.01};
   std::vector<std::uint32_t> segment{1024};
-  std::vector<std::uint64_t> seed{0};
+  std::vector<std::uint64_t> seed{0};  // rnd only
+  std::vector<std::uint32_t> k{8};     // kmer only
+  std::vector<double> p{0.5};          // kmer only
+  // kmer only: a chosen segment's k-mers lose their occurrences in it ("sub", the paper) or all ("zero")
+  std::vector<std::string> update{"sub"};
   std::vector<bool> runs{true};  // false: runs of length 1, the paper's RLZ-DA
   bool prune = true;
   std::uint32_t threads = 0;  // parse threads, 0 for the hardware's; the parse does not depend on it
@@ -515,12 +522,20 @@ inline RlzAxes ParseRlz(const nlohmann::json& j) {
   if (!j.contains("rlz")) return a;
   const auto& r = j.at("rlz");
   for (const auto& [key, _] : r.items())
-    if (key != "ref_fraction" && key != "segment" && key != "seed" && key != "runs" && key != "prune"
-        && key != "threads")
+    if (key != "ref" && key != "ref_fraction" && key != "segment" && key != "seed" && key != "k" && key != "p"
+        && key != "update" && key != "runs" && key != "prune" && key != "threads")
       throw std::invalid_argument("rlz: unknown key '" + key + "'");
+  a.ref = ParseList<std::string>(r, "ref", a.ref);
+  for (const auto& v : a.ref)
+    if (v != "rnd" && v != "kmer") throw std::invalid_argument("rlz.ref: must be 'rnd' or 'kmer', got '" + v + "'");
   a.ref_fraction = ParseList<double>(r, "ref_fraction", a.ref_fraction);
   a.segment = ParseList<std::uint32_t>(r, "segment", a.segment);
   a.seed = ParseList<std::uint64_t>(r, "seed", a.seed);
+  a.k = ParseList<std::uint32_t>(r, "k", a.k);
+  a.p = ParseList<double>(r, "p", a.p);
+  a.update = ParseList<std::string>(r, "update", a.update);
+  for (const auto& v : a.update)
+    if (v != "sub" && v != "zero") throw std::invalid_argument("rlz.update: must be 'sub' or 'zero', got '" + v + "'");
   a.runs = ParseList<bool>(r, "runs", a.runs);
   if (r.contains("prune")) a.prune = r.at("prune").get<bool>();
   if (r.contains("threads")) a.threads = r.at("threads").get<std::uint32_t>();

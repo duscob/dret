@@ -4,7 +4,9 @@
 // The RLZ-compressed DA in the benchmark (dret/backend/rlz_da.h): the parses a spec's "rlz" block
 // asks for, and the keys that name them. Shared by every family that lists an RLZ backend.
 //
-// Names: ref=rnd|ref-fraction=<f>|segment=<s>, then seed=<seed> when not 0, runs=off for the paper's
+// Names: ref=rnd|ref-fraction=<f>|segment=<s>, then seed=<seed> when not 0; or
+// ref=kmer|ref-fraction=<f>|segment=<s>|k=<k>, then p=<p> when not 0.5 and update=zero for Liao et
+// al.'s update (the paper's is the default); then runs=off for the paper's
 // RLZ-DA and prune=off when the reference is not pruned. The run-length DA has no keys.
 //
 
@@ -25,21 +27,39 @@ namespace bench::factories::rlz {
 // Every parse of the grid, in the order of its axes.
 inline std::vector<dret::rlz::Params> ParamsOf(const spec::RlzAxes& t_axes) {
   std::vector<dret::rlz::Params> out;
-  for (auto f : t_axes.ref_fraction)
-    for (auto s : t_axes.segment)
-      for (auto seed : t_axes.seed)
-        for (bool runs : t_axes.runs) {
-          dret::rlz::Params p;
+  auto add = [&](dret::rlz::Params t_p) {
+    for (bool runs : t_axes.runs) {
+      t_p.runs = runs;
+      t_p.prune = t_axes.prune;
+      t_p.threads = t_axes.threads;
+      dret::rlz::Validate(t_p);
+      out.push_back(t_p);
+    }
+  };
+  for (const auto& ref : t_axes.ref)
+    for (auto f : t_axes.ref_fraction)
+      for (auto s : t_axes.segment) {
+        dret::rlz::Params p;
+        p.ref_fraction = f;
+        p.segment = s;
+        if (ref == "kmer") {
+          p.selection = dret::rlz::Selection::kKmer;
+          for (auto k : t_axes.k)
+            for (auto pn : t_axes.p)
+              for (const auto& update : t_axes.update) {
+                p.k = k;
+                p.p = pn;
+                p.zero = update == "zero";
+                add(p);
+              }
+        } else {
           p.selection = dret::rlz::Selection::kRandom;
-          p.ref_fraction = f;
-          p.segment = s;
-          p.seed = seed;
-          p.runs = runs;
-          p.prune = t_axes.prune;
-          p.threads = t_axes.threads;
-          dret::rlz::Validate(p);
-          out.push_back(p);
+          for (auto seed : t_axes.seed) {
+            p.seed = seed;
+            add(p);
+          }
         }
+      }
   return out;
 }
 
@@ -52,11 +72,16 @@ inline dret::rlz::Params RleParams(const spec::RlzAxes& t_axes) {
 }
 
 inline names::KV Keys(const dret::rlz::Params& t_p) {
-  if (t_p.selection == dret::rlz::Selection::kNone) return {};
-  return {{"ref", "rnd"},
+  using dret::rlz::Selection;
+  if (t_p.selection == Selection::kNone) return {};
+  const bool kmer = t_p.selection == Selection::kKmer;
+  return {{"ref", kmer ? "kmer" : "rnd"},
           {"ref-fraction", std::format("{}", t_p.ref_fraction)},
           {"segment", names::IntStr(t_p.segment)},
-          {"seed", t_p.seed ? names::IntStr(t_p.seed) : ""},
+          {"seed", !kmer && t_p.seed ? names::IntStr(t_p.seed) : ""},
+          {"k", kmer ? names::IntStr(t_p.k) : ""},
+          {"p", kmer && t_p.p != 0.5 ? std::format("{}", t_p.p) : ""},
+          {"update", kmer && t_p.zero ? "zero" : ""},
           {"runs", t_p.runs ? "" : "off"},
           {"prune", t_p.prune ? "" : "off"}};
 }

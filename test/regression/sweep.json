@@ -4,6 +4,7 @@
   "sweep": [
     { "family": "brute", "kind": ["r-index", "sr-index", "da", "rlcsa", "count"], "sampling_size": [16] },
     { "family": "brute", "kind": ["rlz", "rle"], "rlz": { "ref_fraction": [0.01], "segment": [256], "runs": [true, false] } },
+    { "family": "brute", "kind": ["rlz"], "rlz": { "ref": ["kmer"], "update": ["zero"], "ref_fraction": [0.01], "segment": [256], "k": [8], "runs": [true, false] } },
 
     { "family": "gcda", "tslp": ["light", "compact_bp", "compact_louds", "combined"], "sets": ["rp-concat", "plain", "rp"],
       "block_size": [256], "storing_factor": [4] },
