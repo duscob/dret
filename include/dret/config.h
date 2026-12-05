@@ -67,6 +67,10 @@ constexpr std::string_view kDaDiffGrammar = "daDiffGrammar";      // RePair gram
 constexpr std::string_view kDaDiffRoots = "daDiffRoots";          // its top-level sequence
 constexpr std::string_view kDaDiffSpanSums = "daDiffSpanSums";    // differential sum of each rule
 constexpr std::string_view kDaDiffSamples = "daDiffSamples";      // absolute samples every spacing positions
+// The RLZ-compressed DA (backend/rlz_da.h): the reference, the phrase starts, the phrase sources.
+constexpr std::string_view kDaRlzRef = "daRlzRef";
+constexpr std::string_view kDaRlzStarts = "daRlzStarts";
+constexpr std::string_view kDaRlzSources = "daRlzSources";
 
 // PDL components: the collapsed suffix tree, the nodes the policy selects, and
 // the document lists of those nodes in each codec.
@@ -89,6 +93,7 @@ constexpr std::string_view kSpc = "spc";              // sample spacing
 constexpr std::string_view kBlk = "blk";              // block size
 constexpr std::string_view kBlkPol = "blkPol";        // block size, selection policy
 constexpr std::string_view kBlkSfPol = "blkSfPol";    // block size, storing factor, selection policy
+constexpr std::string_view kRlz = "rlz";              // RLZ parse parameters (rlz::Term)
 // The term each PDL selection policy contributes to a key.
 constexpr std::string_view kPolicy = "policy";
 constexpr std::string_view kOccW = "occw";
@@ -150,6 +155,9 @@ struct Keys {
         {conf::kDaDiffRoots, "da_diff_roots"},
         {conf::kDaDiffSpanSums, "da_diff_span_sums"},
         {conf::kDaDiffSamples, "da_diff_samples"},
+        {conf::kDaRlzRef, "da_rlz_ref"},
+        {conf::kDaRlzStarts, "da_rlz_starts"},
+        {conf::kDaRlzSources, "da_rlz_sources"},
         {conf::kPdlTree, "pdl_tree"},
         {conf::kPdlSelection, "pdl_selection"},
         {conf::kPdlDocListsPlain, "pdl_doclists_plain"},
@@ -164,6 +172,7 @@ struct Keys {
                 {conf::kBlk, "blk{}_"},
                 {conf::kBlkPol, "blk{}-{}_"},
                 {conf::kBlkSfPol, "blk{}-sf{}-{}_"},
+                {conf::kRlz, "rlz-{}_"},
             },
         },
         {

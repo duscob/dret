@@ -63,6 +63,12 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/include/dret/backend/rlcsa.h
         ${PROJECT_SOURCE_DIR}/include/dret/backend/wavelet_da.h
         ${PROJECT_SOURCE_DIR}/include/dret/backend/diff_sa.h
+        ${PROJECT_SOURCE_DIR}/include/dret/backend/rlz_da.h
+
+        # rlz/: the RLZ parse of the DA (the reference, the greedy parse, pruning).
+        ${PROJECT_SOURCE_DIR}/include/dret/rlz/params.h
+        ${PROJECT_SOURCE_DIR}/include/dret/rlz/reference.h
+        ${PROJECT_SOURCE_DIR}/include/dret/rlz/parse.h
 
         # common/: small cross-cutting utilities.
         ${PROJECT_SOURCE_DIR}/include/dret/common/algorithm.h
@@ -196,6 +202,7 @@ if (dret_build_tests)
     cxx_test_with_flags_and_args(doc_freq_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_test.cpp)
     cxx_test_with_flags_and_args(reversed_view_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/reversed_view_test.cpp)
     cxx_test_with_flags_and_args(doc_freq_random_diff_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_random_diff_test.cpp)
+    cxx_test_with_flags_and_args(rlz_da_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/rlz_da_test.cpp)
 endif ()
 
 
