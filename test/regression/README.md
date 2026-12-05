@@ -46,6 +46,10 @@ It fails when
 5. with `--time-tolerance F`, a query got slower by more than the fraction F.
 
 Query times are otherwise only reported, as the median and extreme ratios against the baseline.
+
+Without `--work` a run uses a new temporary directory (350-600 MB here). It is deleted after a
+passing `--check` or a `--record`, and kept (its path printed) after a failure, after a run without
+either, or with `--keep`. Pass `--work` to keep a build to `--reuse`.
 Laptop times are noisy (frequency scaling); gate on time only on a quiet machine.
 
 ## Document frequencies

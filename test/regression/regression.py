@@ -18,6 +18,10 @@ Checks, in order:
 
 A refactor that renames benchmarks passes --names NAMES.json, a {"old name": "new name"} map
 applied to the baseline. Python standard library only.
+
+Without --work the run goes to a new temporary directory (350-600 MB on the regression collections).
+It is deleted after a passing --check or a --record, and kept, with its path printed, after a failure,
+a run without either, or with --keep. Leftover directories once filled /tmp (a size-limited tmpfs).
 """
 
 import argparse
@@ -122,6 +126,7 @@ def build_manifest(args):
     task = sweep_spec.get("task", "listing")  # what the queries return: documents, or with frequencies
 
     work = Path(args.work).resolve() if args.work else Path(tempfile.mkdtemp(prefix="dret-regression-"))
+    args._work = work
     if work.exists() and any(work.iterdir()):
         if not args.reuse:
             sys.exit(f"{work} is not empty; dret reuses cached files, so start from an empty directory "
@@ -247,6 +252,23 @@ def compare(golden, got, args):
 
 
 def run(args):
+    temporary = not args.work
+    try:
+        passed = run_checks(args)
+    except SystemExit:
+        if temporary and getattr(args, "_work", None):
+            print(f"kept {args._work} for inspection; delete it when done", flush=True)
+        raise
+    if temporary:
+        if passed and not args.keep:
+            shutil.rmtree(args._work)
+            print(f"removed {args._work}")
+        else:
+            print(f"kept {args._work}; delete it when done")
+
+
+def run_checks(args):
+    """Builds, queries and checks; exits non-zero on a problem. True when the run checked or recorded."""
     manifest, work = build_manifest(args)
     (work / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True))
     print(f"{len(manifest['indexes'])} benchmarks, manifest {work / 'manifest.json'}")
@@ -268,6 +290,7 @@ def run(args):
         print("FAIL\n" + "\n".join(problems))
         sys.exit(1)
     print("OK")
+    return bool(args.record or args.check)
 
 
 def main():
@@ -286,7 +309,9 @@ def main():
     r.add_argument("--data", required=True, help="collection file")
     r.add_argument("--patterns", required=True, help="patterns file, one per line")
     r.add_argument("--sweep", default=str(HERE / "sweep.json"))
-    r.add_argument("--work", help="empty working directory (default: a new temporary one)")
+    r.add_argument("--work", help="empty working directory (default: a new temporary one, deleted after a "
+                                  "passing --check or a --record)")
+    r.add_argument("--keep", action="store_true", help="keep the temporary working directory")
     r.add_argument("--reuse", action="store_true", help="query the build already in --work")
     r.add_argument("--reps", type=int, default=3, help="query repetitions (time = median)")
     mode = r.add_mutually_exclusive_group()
