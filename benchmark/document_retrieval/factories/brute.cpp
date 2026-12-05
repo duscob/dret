@@ -2,7 +2,8 @@
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
 // The brute-force cells: over the r-index (Brute-RI), the sr-index (Brute-SRI, one per subsample
-// rate), the plain DA (Brute-DA), the RLCSA (Brute-RLCSA), and the r-index count alone (CountRI).
+// rate), the plain DA (Brute-DA), the RLCSA (Brute-RLCSA), the RLZ-compressed and the run-length DA
+// (Brute-RLZ, one per parse of the rlz grid; Brute-RLE), and the r-index count alone (CountRI).
 //
 
 #include <memory>
@@ -12,6 +13,7 @@
 #include "brute.h"
 #include "cells.h"
 #include "names.h"
+#include "rlz.h"
 
 namespace bench::factories {
 
@@ -56,6 +58,20 @@ std::vector<Cell> Cells(const spec::BruteSweep& t_sweep) {
       case Kind::RLCSA:
         cells.push_back({.name = "BruteRLCSA", .make = MakeOf<brute::IdxRLCSA<Storage>>()});
         break;
+      case Kind::RLZ:
+        for (const auto& p : rlz::ParamsOf(t_sweep.rlz)) {
+          Cell cell{.name = names::KeyedName("BruteRLZ", rlz::Keys(p)), .make = MakeOf<brute::IdxRlz<Storage>>(p)};
+          cell.rebuild_prefixes = {rlz::RebuildPrefix(p)};
+          cells.push_back(std::move(cell));
+        }
+        break;
+      case Kind::RLE: {
+        const auto p = rlz::RleParams(t_sweep.rlz);
+        Cell cell{.name = "BruteRLE", .make = MakeOf<brute::IdxRlz<Storage>>(p)};
+        cell.rebuild_prefixes = {rlz::RebuildPrefix(p)};
+        cells.push_back(std::move(cell));
+        break;
+      }
       case Kind::Count:
         cells.push_back({.name = "CountRI", .make = MakeOf<brute::IdxCount<Storage>>()});
         break;

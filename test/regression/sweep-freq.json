@@ -16,6 +16,25 @@
       ]
     },
     {
+      "family": "brute",
+      "kind": [
+        "rlz",
+        "rle"
+      ],
+      "rlz": {
+        "ref_fraction": [
+          0.01
+        ],
+        "segment": [
+          256
+        ],
+        "runs": [
+          true,
+          false
+        ]
+      }
+    },
+    {
       "family": "slp_ns",
       "tslp": [
         "iv",

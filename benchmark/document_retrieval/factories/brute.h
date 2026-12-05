@@ -14,10 +14,11 @@
 #include "sr-index/r_index.h"
 #include "sr-index/sr_index.h"
 
-#include "dret/doc_list/doc_list_brute.h"
-#include "dret/doc_list/doc_list_brute_backend.h"
 #include "dret/backend/da.h"
 #include "dret/backend/rlcsa.h"
+#include "dret/backend/rlz_da.h"
+#include "dret/doc_list/doc_list_brute.h"
+#include "dret/doc_list/doc_list_brute_backend.h"
 
 namespace bench::factories::brute {
 
@@ -52,6 +53,13 @@ using IdxDA = dret::DocListIdxBruteBackend<
     dret::Alphabet<>,
     sri::RIndexCount<TStorage, dret::Alphabet<>>,
     dret::backend::PlainDA<TStorage, dret::Alphabet<>::int_width>>;
+
+// Brute force over the RLZ-compressed DA, or the run-length DA (its parameters, dret/rlz/params.h).
+template <typename TStorage>
+using IdxRlz = dret::DocListIdxBruteBackend<TStorage,
+                                            dret::Alphabet<>,
+                                            sri::RIndexCount<TStorage, dret::Alphabet<>>,
+                                            dret::backend::RlzDA<TStorage, dret::Alphabet<>::int_width>>;
 
 template <typename TStorage>
 using IdxRLCSA = dret::DocListIdxBruteBackend<

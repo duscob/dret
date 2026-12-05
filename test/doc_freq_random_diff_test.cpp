@@ -22,12 +22,13 @@
 #include <vector>
 
 #include "dret/backend/diff_sa.h"
+#include "dret/backend/rlz_da.h"
 #include "dret/backend/wavelet_da.h"
-#include "dret/doc_freq/oracle.h"
+#include "dret/doc_freq/gcda_counts.h"
 #include "dret/doc_freq/gcda_occs_core.h"
+#include "dret/doc_freq/oracle.h"
 #include "dret/doc_freq/rmq_core.h"
 #include "dret/doc_list/doc_list_brute_backend.h"
-#include "dret/doc_freq/gcda_counts.h"
 #include "dret/doc_list/doc_list_gcda.h"
 
 #include "base_test.h"
@@ -102,6 +103,29 @@ struct GCDA : Kind<dret::freq::DocFreqIdxGCDA<S>> {
   static Index Make(S t_storage) { return Index(t_storage, 4, 2); }
 };
 struct BruteDA : Kind<dret::DocListIdxBruteBackend<S>> {};
+// The RLZ-compressed DA: a small random reference, with runs and with runs of 1 (the paper's RLZ-DA);
+// and the run-length DA.
+inline dret::rlz::Params RlzParams(bool t_runs) {
+  dret::rlz::Params p;
+  p.ref_fraction = 0.05;
+  p.segment = 16;
+  p.runs = t_runs;
+  return p;
+}
+using RlzBackend = dret::backend::RlzDA<S, A::int_width>;
+struct BruteRLZ : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzParams(true)); }
+};
+struct BruteRLZD : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzParams(false)); }
+};
+struct BruteRLE : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) {
+    dret::rlz::Params p;
+    p.selection = dret::rlz::Selection::kNone;
+    return Index(t_storage, p);
+  }
+};
 struct GcdaOccsWT : Kind<dret::freq::DocFreqIdxGCDAOccs<S, A, RC, WT, Rank>> {};
 struct GcdaOccsIsa : Kind<dret::freq::DocFreqIdxGCDAOccs<S, A, RC, DSA, Isa>> {
   static Index Make(S t_storage) { return Index(t_storage, 4u); }
@@ -115,6 +139,9 @@ using Kinds = testing::Types<RmqWT<Cores::Sada>,
                              RmqIsa<Cores::Cilcp>,
                              GCDA,
                              BruteDA,
+                             BruteRLZ,
+                             BruteRLZD,
+                             BruteRLE,
                              GcdaOccsWT,
                              GcdaOccsIsa>;
 

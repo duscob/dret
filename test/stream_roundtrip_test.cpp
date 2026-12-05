@@ -24,6 +24,7 @@
 
 #include "dret/backend/da.h"
 #include "dret/backend/rlcsa.h"
+#include "dret/backend/rlz_da.h"
 #include "dret/backend/sa_phi.h"
 #include "dret/doc_list/doc_list_brute.h"
 #include "dret/doc_list/doc_list_brute_backend.h"
@@ -52,6 +53,29 @@ struct BruteDA : Kind<dret::DocListIdxBruteBackend<S>> {};
 struct BruteSAPhi : Kind<dret::DocListIdxBruteBackend<S, A, RC, dret::backend::SAPhi<S, A::int_width>>> {};
 struct BruteRLCSA : Kind<dret::DocListIdxBruteBackend<S, A, RC, dret::backend::RLCSA<S, A::int_width>>> {};
 struct BruteGCDA : Kind<dret::DocListIdxSLP<S>> {};
+// The RLZ-compressed DA: a small random reference, with runs and with runs of 1 (the paper's RLZ-DA);
+// and the run-length DA.
+inline dret::rlz::Params RlzParams(bool t_runs) {
+  dret::rlz::Params p;
+  p.ref_fraction = 0.05;
+  p.segment = 16;
+  p.runs = t_runs;
+  return p;
+}
+using RlzBackend = dret::backend::RlzDA<S, A::int_width>;
+struct BruteRLZ : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzParams(true)); }
+};
+struct BruteRLZD : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzParams(false)); }
+};
+struct BruteRLE : Kind<dret::DocListIdxBruteBackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) {
+    dret::rlz::Params p;
+    p.selection = dret::rlz::Selection::kNone;
+    return Index(t_storage, p);
+  }
+};
 struct GCDA : Kind<dret::gcda::DocListIdxGCDA<S>> {
   static Index Make(S t_storage) { return Index(t_storage, 8, 4); }
 };
@@ -85,6 +109,9 @@ using Kinds = testing::Types<BruteRI,
                              BruteDA,
                              BruteSAPhi,
                              BruteRLCSA,
+                             BruteRLZ,
+                             BruteRLZD,
+                             BruteRLE,
                              BruteGCDA,
                              GCDA,
                              GCDADiff,
