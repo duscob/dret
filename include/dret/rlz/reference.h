@@ -26,6 +26,10 @@
 //     which IEEE arithmetic rounds the same everywhere; the 1/p power is monotone and left out.
 //   - Counting and the first scores run on `threads` threads; the counts are sums and each score has
 //     its own slot, so the reference does not depend on the thread count.
+//   - The greedy order does not depend on the target size, which only says where it stops: the
+//     references of every ref_fraction (and runs) are prefixes of one order. The order of the last
+//     selection (DA contents, segment, k, p, update) is kept in memory for the process, so a sweep
+//     over fractions, the largest first, selects once (kmer::OrderMemo).
 //
 
 #pragma once
@@ -34,9 +38,11 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <mutex>
 #include <queue>
 #include <random>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -173,6 +179,45 @@ inline double Score(const Counter& t_counter, const std::vector<std::pair<uint64
   return score;
 }
 
+// The greedy order of the last k-mer selection of the process, and what it depends on.
+struct OrderMemo {
+  uint64_t da_hash = 0;
+  uint64_t n = 0;
+  uint32_t segment = 0;
+  uint32_t k = 0;
+  double p = 0;
+  bool zero = false;
+  std::vector<uint64_t> order;  // segment indices in the order chosen
+
+  bool Matches(uint64_t t_hash, uint64_t t_n, const Params& t_p) const {
+    return !order.empty() && da_hash == t_hash && n == t_n && segment == t_p.segment && k == t_p.k && p == t_p.p
+           && zero == t_p.zero;
+  }
+};
+
+inline OrderMemo& Memo() {
+  static OrderMemo memo;
+  return memo;
+}
+
+inline std::mutex& MemoMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+
+// Forgets the kept order (tests).
+inline void ClearMemo() {
+  std::lock_guard lock(MemoMutex());
+  Memo() = {};
+}
+
+// A hash of the DA's cells (and width), for the memo's key.
+inline uint64_t HashOf(const sdsl::int_vector<>& t_da) {
+  const auto bytes = ((t_da.bit_size() + 63) / 64) * 8;
+  const auto h = std::hash<std::string_view>{}(std::string_view(reinterpret_cast<const char*>(t_da.data()), bytes));
+  return h ^ (static_cast<uint64_t>(t_da.width()) << 56);
+}
+
 }  // namespace kmer
 
 // The start of each chosen segment, in increasing order.
@@ -183,6 +228,19 @@ inline std::vector<uint64_t> KmerSegments(const sdsl::int_vector<>& t_da, const 
   const uint64_t n_seg = (n + s - 1) / s;
   const uint64_t want = SegmentsWanted(n, t_p);
   auto bounds = [n, s](uint64_t t_seg) { return std::pair{t_seg * s, std::min(n, (t_seg + 1) * s)}; };
+  auto finish = [s](std::vector<uint64_t> t_chosen) {
+    std::sort(t_chosen.begin(), t_chosen.end());
+    for (auto& g : t_chosen) g *= s;
+    return t_chosen;
+  };
+
+  const uint64_t da_hash = kmer::HashOf(t_da);
+  {
+    std::lock_guard lock(kmer::MemoMutex());
+    const auto& memo = kmer::Memo();
+    if (memo.Matches(da_hash, n, t_p) && memo.order.size() >= want)
+      return finish({memo.order.begin(), memo.order.begin() + static_cast<std::ptrdiff_t>(want)});
+  }
 
   kmer::Counter counter(t_da, t_p.k);
   counter.CountAll(t_p.threads);
@@ -220,9 +278,13 @@ inline std::vector<uint64_t> KmerSegments(const sdsl::int_vector<>& t_da, const 
     chosen.push_back(top.seg);
     for (const auto& [h, c] : kmers) counter[h] = t_p.zero ? 0 : counter[h] - std::min(counter[h], c);
   }
-  std::sort(chosen.begin(), chosen.end());
-  for (auto& g : chosen) g *= s;
-  return chosen;
+  {
+    std::lock_guard lock(kmer::MemoMutex());
+    auto& memo = kmer::Memo();
+    if (!memo.Matches(da_hash, n, t_p) || memo.order.size() < chosen.size())
+      memo = {da_hash, n, t_p.segment, t_p.k, t_p.p, t_p.zero, chosen};
+  }
+  return finish(std::move(chosen));
 }
 
 // The segments starting at t_starts, concatenated.

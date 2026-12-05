@@ -313,6 +313,52 @@ TEST_F(RlzDATest, KmerSelectionDoesNotDependOnTheThreadCount) {
   EXPECT_EQ(one.size(), dret::rlz::SegmentsWanted(seq.size(), p) * 32);
 }
 
+// The references of several fractions are prefixes of one greedy order, kept between calls: taken from
+// it, the largest fraction first or last, they equal the references selected from scratch.
+TEST_F(RlzDATest, KmerSelectionReusesItsOrderAcrossFractions) {
+  const auto seq = ToIV(RepetitiveSeq(8));
+  const std::vector<double> fractions{0.2, 0.1, 0.05, 0.01};
+  for (bool zero : {false, true}) {
+    Params p;
+    p.selection = Selection::kKmer;
+    p.segment = 16;
+    p.k = 4;
+    p.zero = zero;
+    std::vector<sdsl::int_vector<>> fresh;
+    for (double f : fractions) {
+      dret::rlz::kmer::ClearMemo();
+      p.ref_fraction = f;
+      fresh.push_back(dret::rlz::SelectReference(seq, p));
+    }
+    dret::rlz::kmer::ClearMemo();
+    for (std::size_t i = 0; i < fractions.size(); ++i) {  // largest first: one selection
+      p.ref_fraction = fractions[i];
+      EXPECT_TRUE(dret::rlz::SelectReference(seq, p) == fresh[i]) << zero << " " << fractions[i];
+    }
+    for (std::size_t i = fractions.size(); i-- > 0;) {  // smallest first: the memo grows
+      p.ref_fraction = fractions[i];
+      EXPECT_TRUE(dret::rlz::SelectReference(seq, p) == fresh[i]) << zero << " " << fractions[i] << " ascending";
+    }
+    // Another k does not reuse the order.
+    p.k = 5;
+    p.ref_fraction = fractions[1];
+    const auto other = dret::rlz::SelectReference(seq, p);
+    dret::rlz::kmer::ClearMemo();
+    EXPECT_TRUE(other == dret::rlz::SelectReference(seq, p)) << zero;
+  }
+  // Another DA does not reuse it either.
+  Params p;
+  p.selection = Selection::kKmer;
+  p.segment = 16;
+  p.k = 4;
+  p.ref_fraction = 0.1;
+  (void)dret::rlz::SelectReference(seq, p);
+  const auto other_da = ToIV(RandomSeq(seq.size(), 9, 3));
+  const auto got = dret::rlz::SelectReference(other_da, p);
+  dret::rlz::kmer::ClearMemo();
+  EXPECT_TRUE(got == dret::rlz::SelectReference(other_da, p));
+}
+
 TEST_F(RlzDATest, TheTermNamesEveryParameterThatChangesTheParse) {
   Params p;
   EXPECT_EQ(dret::rlz::Term(p), "rnd-f0.01-s1024-seed0");
