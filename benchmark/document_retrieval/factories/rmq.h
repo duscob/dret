@@ -28,13 +28,14 @@
 
 #include "sr-index/r_index.h"
 
-#include "dret/config.h"
-#include "dret/doc_list/doc_list_base.h"
-#include "dret/doc_list/doc_list_rmq.h"
 #include "dret/backend/da.h"
 #include "dret/backend/grammar.h"
 #include "dret/backend/rlcsa.h"
+#include "dret/backend/rlz_da.h"
 #include "dret/backend/sa_phi.h"
+#include "dret/config.h"
+#include "dret/doc_list/doc_list_base.h"
+#include "dret/doc_list/doc_list_rmq.h"
 
 #include "../axes.h"
 #include "cells.h"
@@ -93,6 +94,10 @@ using GetDocSAPhi_SR = dret::backend::SAPhi<
 // RLCSA backing — paper-faithful batched locate(range) + getSequenceForPosition.
 template <typename TStorage>
 using GetDocRLCSA = dret::backend::RLCSA<TStorage, kWidth>;
+
+// RLZ-compressed and run-length DA (one type; the parse is a runtime parameter).
+template <typename TStorage>
+using GetDocRlz = dret::backend::RlzDA<TStorage, kWidth>;
 
 // Core template aliases. TGetDoc defaults to the DA backing.
 template <typename TStorage, typename TGetDoc = GetDocDA<TStorage>>
@@ -194,6 +199,18 @@ MakeIndex OverCore(TArgs... t_args) {
       [=](Storage t_storage) { return std::make_shared<TIndex>(t_storage, TCore(t_storage, t_args...)); });
 }
 
+// The index over a core TCore given a backend made as TGetDoc(storage, t_args...). TCore is the core
+// type itself, not a template of it: each rmq_<core>.cpp names its core template in an anonymous
+// namespace, and GCC mangles a function template instantiated with such an alias template the same in
+// every file, so the linker kept one maker for all the cores (ILCP cells built SADA cores).
+template <typename TCore, typename TGetDoc, typename... TArgs>
+MakeIndex OverBackend(TArgs... t_args) {
+  using TIndex = Idx<Storage, TCore>;
+  return MakeBy<TIndex>([=](Storage t_storage) {
+    return std::make_shared<TIndex>(t_storage, TCore(t_storage, TGetDoc(t_storage, t_args...)));
+  });
+}
+
 }  // namespace detail
 
 // The index of one RMQ cell, its core TCoreOf<TGetDoc> over the backend the cell names. A grammar
@@ -266,6 +283,9 @@ MakeIndex ByGetDoc(const Params& t_p) {
       return detail::OverCore<TCoreOf<GetDocSAPhi_R<Storage>>>();
     case GetDocEnum::RLCSA:
       throw std::invalid_argument("rmq: get_doc=rlcsa is not supported (see factories/rmq.h)");
+    case GetDocEnum::RLZ:
+    case GetDocEnum::RLE:
+      return detail::OverBackend<TCoreOf<GetDocRlz<Storage>>, GetDocRlz<Storage>>(t_p.rlz);
     case GetDocEnum::DA:
     default:
       return detail::OverDefaultCore<TCoreOf<GetDocDA<Storage>>>();

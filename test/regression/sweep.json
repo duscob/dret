@@ -21,6 +21,8 @@
       "block_size": [256], "storing_factor": [4] },
     { "family": "rmq", "core": ["ilcp-v", "cilcp-v"], "get_doc": ["da"], "run_values": ["iv", "vv"] },
     { "family": "rmq", "core": ["sada-v"], "get_doc": ["da"], "prev_doc": ["dv", "vv"] },
+    { "family": "rmq", "core": ["sada", "ilcp", "cilcp", "sada-v", "ilcp-v", "cilcp-v"], "get_doc": ["rlz", "rle"],
+      "rlz": { "ref": ["kmer"], "update": ["zero"], "ref_fraction": [0.01], "segment": [256], "k": [8] } },
 
     { "family": "pdl", "codec": ["plain", "rp", "rp-concat", "bc"], "get_doc": ["da"],
       "policy": ["occurrence_weighted", "list_weighted", "leaves_only", "all_internal"],
@@ -28,8 +30,12 @@
     { "family": "pdl", "codec": ["plain"], "get_doc": ["slp", "slp_ns", "dslp", "sa_phi_r", "sa_phi_sr", "rlcsa"],
       "policy": ["occurrence_weighted"], "sa_sampling": [8], "block_size": [256], "storing_factor": [4],
       "backend_block_size": [512] },
+    { "family": "pdl", "codec": ["plain", "rp"], "get_doc": ["rlz", "rle"], "policy": ["occurrence_weighted"],
+      "block_size": [256], "storing_factor": [4], "rlz": { "ref": ["kmer"], "update": ["zero"], "ref_fraction": [0.01], "segment": [256], "k": [8] } },
 
     { "family": "gcda_backend", "get_doc": ["da", "sa_phi_r", "rlcsa"], "sets": ["rp-concat", "plain", "rp"],
-      "block_size": [256], "storing_factor": [4] }
+      "block_size": [256], "storing_factor": [4] },
+    { "family": "gcda_backend", "get_doc": ["rlz", "rle"], "sets": ["rp"], "block_size": [256], "storing_factor": [4],
+      "rlz": { "ref": ["kmer"], "update": ["zero"], "ref_fraction": [0.01], "segment": [256], "k": [8] } }
   ]
 }

@@ -215,6 +215,9 @@ class SadaCore : public FieldsComponent<SadaCore<TStorage, t_width, TRMQ, TBvDoc
   SadaCore(const TStorage& t_storage, uint32_t t_block_size, float t_storing_factor)
       : Base(t_storage), get_doc_(t_storage, t_block_size, t_storing_factor) {}
 
+  // A backend set up by the caller, with its own parameters (e.g. an RLZ parse).
+  SadaCore(const TStorage& t_storage, const TGetDoc& t_get_doc) : Base(t_storage), get_doc_(t_get_doc) {}
+
   SadaCore() = default;
 
   // The documents of [sp, ep) into t_sink (dret/sink.h). The marking stop reads the sink: a document
@@ -285,6 +288,9 @@ class SadaValueCore
 
   SadaValueCore(const TStorage& t_storage, uint32_t t_block_size, float t_storing_factor)
       : Base(t_storage), get_doc_(t_storage, t_block_size, t_storing_factor) {}
+
+  // A backend set up by the caller, with its own parameters (e.g. an RLZ parse).
+  SadaValueCore(const TStorage& t_storage, const TGetDoc& t_get_doc) : Base(t_storage), get_doc_(t_get_doc) {}
 
   SadaValueCore() = default;
 
@@ -372,6 +378,9 @@ class IlcpLikeCore
 
   IlcpLikeCore(const TStorage& t_storage, uint32_t t_block_size, float t_storing_factor)
       : Base(t_storage), get_doc_(t_storage, t_block_size, t_storing_factor) {}
+
+  // A backend set up by the caller, with its own parameters (e.g. an RLZ parse).
+  IlcpLikeCore(const TStorage& t_storage, const TGetDoc& t_get_doc) : Base(t_storage), get_doc_(t_get_doc) {}
 
   IlcpLikeCore() = default;
 
@@ -594,6 +603,9 @@ class IlcpLikeValueCore
 
   IlcpLikeValueCore(const TStorage& t_storage, uint32_t t_block_size, float t_storing_factor)
       : Base(t_storage), get_doc_(t_storage, t_block_size, t_storing_factor) {}
+
+  // A backend set up by the caller, with its own parameters (e.g. an RLZ parse).
+  IlcpLikeValueCore(const TStorage& t_storage, const TGetDoc& t_get_doc) : Base(t_storage), get_doc_(t_get_doc) {}
 
   IlcpLikeValueCore() = default;
 

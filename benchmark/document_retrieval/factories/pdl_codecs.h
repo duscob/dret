@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "dret/rlz/params.h"
+
 #include "../axes.h"
 #include "cells.h"
 
@@ -25,6 +27,7 @@ struct Params {
   axes::DGCDASLPVariant dgcda_slp;
   // Block size of a backend built apart from PDL's own (GCDA-light, a differential bare grammar).
   std::uint32_t backend_block_size;
+  dret::rlz::Params rlz{};  // the parse of get_doc=rlz / rle
 };
 
 MakeIndex MakePlain(const Params& t_params);  // pdl_plain.cpp

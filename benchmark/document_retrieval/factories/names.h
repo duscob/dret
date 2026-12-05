@@ -226,6 +226,10 @@ inline const char* GetDocValue(axes::GetDocEnum t_g) {
       return "sa-phi-sr";
     case axes::GetDocEnum::RLCSA:
       return "rlcsa";
+    case axes::GetDocEnum::RLZ:
+      return "rlz";
+    case axes::GetDocEnum::RLE:
+      return "rle";
     case axes::GetDocEnum::DA:
     default:
       return "da";

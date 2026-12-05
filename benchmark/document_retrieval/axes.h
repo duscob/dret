@@ -90,6 +90,8 @@ enum class GetDocEnum {
   SAPhiR,   // r-index-backed (no sampling param; dense, RLCSA-analogue)
   SAPhiSR,  // sr-index-backed (carries sa_sampling sub-axis; subsampled)
   RLCSA,    // paper-faithful: batched CSA::RLCSA::locate(range) + getSequenceForPosition
+  RLZ,      // RLZ-compressed DA (dret/backend/rlz_da.h), one per parse of the sweep's rlz grid
+  RLE,      // run-length DA: the RLZ backend with no reference
 };
 
 // GCDA's TSLP choice. The RMQ-SLP path also consults this so SADA / ILCP /

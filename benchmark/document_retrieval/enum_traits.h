@@ -70,6 +70,8 @@ struct EnumTraits<GetDocEnum> {
     if (s == "sa_phi_r")  return GetDocEnum::SAPhiR;
     if (s == "sa_phi_sr") return GetDocEnum::SAPhiSR;
     if (s == "rlcsa")     return GetDocEnum::RLCSA;
+    if (s == "rlz")       return GetDocEnum::RLZ;
+    if (s == "rle")       return GetDocEnum::RLE;
     return std::nullopt;
   }
 
@@ -82,6 +84,8 @@ struct EnumTraits<GetDocEnum> {
       case GetDocEnum::SAPhiR:  return "SA-Phi-R";
       case GetDocEnum::SAPhiSR: return "SA-Phi-SR";
       case GetDocEnum::RLCSA:   return "RLCSA";
+      case GetDocEnum::RLZ:     return "RLZ";
+      case GetDocEnum::RLE:     return "RLE";
     }
     return "UNKNOWN";
   }

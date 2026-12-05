@@ -71,6 +71,14 @@ inline dret::rlz::Params RleParams(const spec::RlzAxes& t_axes) {
   return p;
 }
 
+// The parses a get-doc backend fans out over: the grid for rlz, the run-length DA's for rle, and one
+// unused entry for any other backend, so a family loops over them for every get_doc.
+inline std::vector<dret::rlz::Params> ParsesOf(axes::GetDocEnum t_get_doc, const spec::RlzAxes& t_axes) {
+  if (t_get_doc == axes::GetDocEnum::RLZ) return ParamsOf(t_axes);
+  if (t_get_doc == axes::GetDocEnum::RLE) return {RleParams(t_axes)};
+  return {dret::rlz::Params{}};
+}
+
 inline names::KV Keys(const dret::rlz::Params& t_p) {
   using dret::rlz::Selection;
   if (t_p.selection == Selection::kNone) return {};

@@ -95,6 +95,18 @@
    "size_bytes": 2063786,
    "time_x_pattern": 2.900310655523654e-06
   },
+  "CILCP-V[get-doc=rle|run-values=dv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 2309153,
+   "size_bytes": 2309137,
+   "time_x_pattern": 2.6282522621479857e-06
+  },
+  "CILCP-V[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|run-values=dv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 1997465,
+   "size_bytes": 1997449,
+   "time_x_pattern": 2.6275716001940095e-06
+  },
   "CILCP-V[get-doc=sa-phi-r|run-values=dv]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 2516738,
@@ -130,6 +142,18 @@
    "serialized_bytes": 1693497,
    "size_bytes": 1693481,
    "time_x_pattern": 2.9864954001297586e-06
+  },
+  "CILCP[get-doc=rle]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 1938848,
+   "size_bytes": 1938832,
+   "time_x_pattern": 2.630962261687122e-06
+  },
+  "CILCP[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 1627160,
+   "size_bytes": 1627144,
+   "time_x_pattern": 2.695323840505159e-06
   },
   "CILCP[get-doc=sa-phi-r]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
@@ -437,6 +461,18 @@
    "size_bytes": 1365354,
    "time_x_pattern": 5.662659630451741e-05
   },
+  "GCDA[tree=sampled|get-doc=rle|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 1704234,
+   "size_bytes": 1704234,
+   "time_x_pattern": 2.6001539118755524e-06
+  },
+  "GCDA[tree=sampled|get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 1392546,
+   "size_bytes": 1392546,
+   "time_x_pattern": 2.6460407417080306e-06
+  },
   "GCDA[tree=sampled|get-doc=sa-phi-r|block-size=256|storing-factor=4]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 1911819,
@@ -491,6 +527,18 @@
    "size_bytes": 20739914,
    "time_x_pattern": 3.3110210191023545e-06
   },
+  "ILCP-V[get-doc=rle|run-values=dv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 20985281,
+   "size_bytes": 20985265,
+   "time_x_pattern": 3.0306783624966897e-06
+  },
+  "ILCP-V[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|run-values=dv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 20673593,
+   "size_bytes": 20673577,
+   "time_x_pattern": 3.030399521197878e-06
+  },
   "ILCP-V[get-doc=sa-phi-r|run-values=dv]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 21192866,
@@ -526,6 +574,18 @@
    "serialized_bytes": 6441553,
    "size_bytes": 6441537,
    "time_x_pattern": 3.4789098278321375e-06
+  },
+  "ILCP[get-doc=rle]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 6686904,
+   "size_bytes": 6686888,
+   "time_x_pattern": 3.0656084269173716e-06
+  },
+  "ILCP[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 6375216,
+   "size_bytes": 6375200,
+   "time_x_pattern": 3.079792058789101e-06
   },
   "ILCP[get-doc=sa-phi-r]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
@@ -611,6 +671,18 @@
    "size_bytes": 3441681,
    "time_x_pattern": 2.8974458039523103e-05
   },
+  "PDL[codec=plain|get-doc=rle|policy=occ-weighted|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 3943089,
+   "size_bytes": 3943064,
+   "time_x_pattern": 3.5984843602467135e-06
+  },
+  "PDL[codec=plain|get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|policy=occ-weighted|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 3631401,
+   "size_bytes": 3631376,
+   "time_x_pattern": 3.5647684878559178e-06
+  },
   "PDL[codec=plain|get-doc=sa-phi-r|policy=occ-weighted|block-size=256|storing-factor=4]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 4150674,
@@ -671,6 +743,18 @@
    "size_bytes": 8835016,
    "time_x_pattern": 3.654467795116201e-06
   },
+  "PDL[codec=rp|get-doc=rle|policy=occ-weighted|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 3543482,
+   "size_bytes": 3543457,
+   "time_x_pattern": 3.6486549699660444e-06
+  },
+  "PDL[codec=rp|get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|policy=occ-weighted|block-size=256|storing-factor=4]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 3231794,
+   "size_bytes": 3231769,
+   "time_x_pattern": 3.650401237921145e-06
+  },
   "SADA-V[get-doc=da|prev-doc=dv]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 38900999,
@@ -706,6 +790,18 @@
    "serialized_bytes": 27440872,
    "size_bytes": 27440856,
    "time_x_pattern": 3.0553081962218285e-06
+  },
+  "SADA-V[get-doc=rle|prev-doc=iv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 27686223,
+   "size_bytes": 27686207,
+   "time_x_pattern": 2.7817239883820802e-06
+  },
+  "SADA-V[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero|prev-doc=iv]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 27374535,
+   "size_bytes": 27374519,
+   "time_x_pattern": 2.817261406174582e-06
   },
   "SADA-V[get-doc=sa-phi-r|prev-doc=iv]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
@@ -743,6 +839,18 @@
    "size_bytes": 3787856,
    "time_x_pattern": 3.2126733248143654e-06
   },
+  "SADA[get-doc=rle]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 4033223,
+   "size_bytes": 4033207,
+   "time_x_pattern": 2.7868462055920916e-06
+  },
+  "SADA[get-doc=rlz|ref=kmer|ref-fraction=0.01|segment=256|k=8|update=zero]": {
+   "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
+   "serialized_bytes": 3721535,
+   "size_bytes": 3721519,
+   "time_x_pattern": 2.8071954976772385e-06
+  },
   "SADA[get-doc=sa-phi-r]": {
    "answers_md5": "91044e75ba90cbefbaca6dd55523d626",
    "serialized_bytes": 4240808,
@@ -761,6 +869,6 @@
   "sha256": "b026780292810c390d55d2f28b68aa181643460a62945e0a031bf7b7dd78a3d2"
  },
  "query_writes": [],
- "sweep_sha256": "9c2fdad47cb91422341e7a46d96eec32ea685415b79599c06511784cc3dfbfbb",
+ "sweep_sha256": "ac00e6bbe4707e8ea016f43255688b1d7dd670a5e94cff708b30c74395bff5e0",
  "validate": []
 }

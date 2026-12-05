@@ -39,6 +39,9 @@
 //                                     "runs": [true, false],
 //                                     "prune": true } }
 //     ]
+//
+// get_doc "rlz" / "rle" (families rmq, pdl and gcda_backend) is the RLZ / run-length DA; the family's
+// "rlz" block, as brute's above, gives the parses, one cell per parse.
 //   }
 //
 // Unknown family keys throw; missing optional keys default to the
@@ -152,6 +155,22 @@ struct SLPNSSweep {
   std::vector<float> storing_factor{32.0f};
 };
 
+// The parse grid of the RLZ-compressed DA (dret/rlz/params.h): every combination is one parse. The
+// run-length DA (no reference) has no axes. Read by every family that lists an RLZ backend.
+struct RlzAxes {
+  std::vector<std::string> ref{"rnd"};  // "rnd" (random segments) or "kmer" (by their k-mers)
+  std::vector<double> ref_fraction{0.01};
+  std::vector<std::uint32_t> segment{1024};
+  std::vector<std::uint64_t> seed{0};  // rnd only
+  std::vector<std::uint32_t> k{8};     // kmer only
+  std::vector<double> p{0.5};          // kmer only
+  // kmer only: a chosen segment's k-mers lose their occurrences in it ("sub", the paper) or all ("zero")
+  std::vector<std::string> update{"sub"};
+  std::vector<bool> runs{true};  // false: runs of length 1, the paper's RLZ-DA
+  bool prune = true;
+  std::uint32_t threads = 0;  // parse threads, 0 for the hardware's; the parse does not depend on it
+};
+
 struct RMQSweep {
   std::vector<axes::CoreKind> core{axes::CoreKind::SADA,
                                    axes::CoreKind::ILCP,
@@ -176,6 +195,7 @@ struct RMQSweep {
   std::vector<std::size_t> sa_sampling{8};
   std::vector<std::uint32_t> block_size{512};
   std::vector<float> storing_factor{4.0f};
+  RlzAxes rlz;  // the parses of get_doc=rlz (and the threads of get_doc=rle)
 };
 
 struct PDLSweep {
@@ -196,6 +216,7 @@ struct PDLSweep {
   // factor is fixed at 32) and sample spacing for get_doc=slp_ns differential
   // variants. Default: the value the light backend used to be pinned at.
   std::vector<std::uint32_t> backend_block_size{1024};
+  RlzAxes rlz;  // the parses of get_doc=rlz (and the threads of get_doc=rle)
 };
 
 // GCDA over a document-array backend (dret::gcda::DocListIdxGCDABackend): the
@@ -205,22 +226,7 @@ struct GCDABackendSweep {
   std::vector<axes::GCDASetsCodec> sets{axes::GCDASetsCodec::RP};
   std::vector<std::uint32_t> block_size{512};
   std::vector<float> storing_factor{4.0f};
-};
-
-// The parse grid of the RLZ-compressed DA (dret/rlz/params.h): every combination is one parse. The
-// run-length DA (no reference) has no axes. Read by every family that lists an RLZ backend.
-struct RlzAxes {
-  std::vector<std::string> ref{"rnd"};  // "rnd" (random segments) or "kmer" (by their k-mers)
-  std::vector<double> ref_fraction{0.01};
-  std::vector<std::uint32_t> segment{1024};
-  std::vector<std::uint64_t> seed{0};  // rnd only
-  std::vector<std::uint32_t> k{8};     // kmer only
-  std::vector<double> p{0.5};          // kmer only
-  // kmer only: a chosen segment's k-mers lose their occurrences in it ("sub", the paper) or all ("zero")
-  std::vector<std::string> update{"sub"};
-  std::vector<bool> runs{true};  // false: runs of length 1, the paper's RLZ-DA
-  bool prune = true;
-  std::uint32_t threads = 0;  // parse threads, 0 for the hardware's; the parse does not depend on it
+  RlzAxes rlz;  // the parses of get_doc=rlz (and the threads of get_doc=rle)
 };
 
 struct BruteSweep {
@@ -460,6 +466,31 @@ inline SLPNSSweep ParseSLPNS(const nlohmann::json& j) {
   return s;
 }
 
+inline RlzAxes ParseRlz(const nlohmann::json& j) {
+  RlzAxes a;
+  if (!j.contains("rlz")) return a;
+  const auto& r = j.at("rlz");
+  for (const auto& [key, _] : r.items())
+    if (key != "ref" && key != "ref_fraction" && key != "segment" && key != "seed" && key != "k" && key != "p"
+        && key != "update" && key != "runs" && key != "prune" && key != "threads")
+      throw std::invalid_argument("rlz: unknown key '" + key + "'");
+  a.ref = ParseList<std::string>(r, "ref", a.ref);
+  for (const auto& v : a.ref)
+    if (v != "rnd" && v != "kmer") throw std::invalid_argument("rlz.ref: must be 'rnd' or 'kmer', got '" + v + "'");
+  a.ref_fraction = ParseList<double>(r, "ref_fraction", a.ref_fraction);
+  a.segment = ParseList<std::uint32_t>(r, "segment", a.segment);
+  a.seed = ParseList<std::uint64_t>(r, "seed", a.seed);
+  a.k = ParseList<std::uint32_t>(r, "k", a.k);
+  a.p = ParseList<double>(r, "p", a.p);
+  a.update = ParseList<std::string>(r, "update", a.update);
+  for (const auto& v : a.update)
+    if (v != "sub" && v != "zero") throw std::invalid_argument("rlz.update: must be 'sub' or 'zero', got '" + v + "'");
+  a.runs = ParseList<bool>(r, "runs", a.runs);
+  if (r.contains("prune")) a.prune = r.at("prune").get<bool>();
+  if (r.contains("threads")) a.threads = r.at("threads").get<std::uint32_t>();
+  return a;
+}
+
 inline RMQSweep ParseRMQ(const nlohmann::json& j, int t_version) {
   RMQSweep s;
   s.core = ParseListWith<axes::CoreKind>(
@@ -473,6 +504,7 @@ inline RMQSweep ParseRMQ(const nlohmann::json& j, int t_version) {
   s.sa_sampling = ParseList<std::size_t>(j, "sa_sampling", s.sa_sampling);
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
+  s.rlz = ParseRlz(j);
   return s;
 }
 
@@ -505,6 +537,7 @@ inline PDLSweep ParsePDL(const nlohmann::json& j, int t_version) {
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
   s.backend_block_size = ParseList<std::uint32_t>(j, "backend_block_size", s.backend_block_size);
+  s.rlz = ParseRlz(j);
   return s;
 }
 
@@ -514,32 +547,8 @@ inline GCDABackendSweep ParseGCDABackend(const nlohmann::json& j, int t_version)
   s.sets = ParseSets(j, s.sets, t_version);
   s.block_size = ParseList<std::uint32_t>(j, "block_size", s.block_size);
   s.storing_factor = ParseStoringFactors(j, s.storing_factor);
+  s.rlz = ParseRlz(j);
   return s;
-}
-
-inline RlzAxes ParseRlz(const nlohmann::json& j) {
-  RlzAxes a;
-  if (!j.contains("rlz")) return a;
-  const auto& r = j.at("rlz");
-  for (const auto& [key, _] : r.items())
-    if (key != "ref" && key != "ref_fraction" && key != "segment" && key != "seed" && key != "k" && key != "p"
-        && key != "update" && key != "runs" && key != "prune" && key != "threads")
-      throw std::invalid_argument("rlz: unknown key '" + key + "'");
-  a.ref = ParseList<std::string>(r, "ref", a.ref);
-  for (const auto& v : a.ref)
-    if (v != "rnd" && v != "kmer") throw std::invalid_argument("rlz.ref: must be 'rnd' or 'kmer', got '" + v + "'");
-  a.ref_fraction = ParseList<double>(r, "ref_fraction", a.ref_fraction);
-  a.segment = ParseList<std::uint32_t>(r, "segment", a.segment);
-  a.seed = ParseList<std::uint64_t>(r, "seed", a.seed);
-  a.k = ParseList<std::uint32_t>(r, "k", a.k);
-  a.p = ParseList<double>(r, "p", a.p);
-  a.update = ParseList<std::string>(r, "update", a.update);
-  for (const auto& v : a.update)
-    if (v != "sub" && v != "zero") throw std::invalid_argument("rlz.update: must be 'sub' or 'zero', got '" + v + "'");
-  a.runs = ParseList<bool>(r, "runs", a.runs);
-  if (r.contains("prune")) a.prune = r.at("prune").get<bool>();
-  if (r.contains("threads")) a.threads = r.at("threads").get<std::uint32_t>();
-  return a;
 }
 
 inline BruteSweep ParseBrute(const nlohmann::json& j) {

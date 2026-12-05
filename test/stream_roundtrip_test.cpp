@@ -105,6 +105,48 @@ struct IlcpV : Kind<dret::rmq::DocListIdxRMQ<S, A, RC, dret::rmq::IlcpValueCore<
 struct Cilcp : Kind<dret::rmq::DocListIdxRMQ<S, A, RC, dret::rmq::CilcpCore<S>>> {};
 struct CilcpV : Kind<dret::rmq::DocListIdxRMQ<S, A, RC, dret::rmq::CilcpValueCore<S>>> {};
 
+// The families over a ready RLZ backend, as the benchmark makes them: a k-mer reference for GCDA, PDL
+// and SADA, a random one for ILCP-V, the run-length DA for CILCP.
+inline dret::rlz::Params KmerParams() {
+  auto p = RlzParams(true);
+  p.selection = dret::rlz::Selection::kKmer;
+  p.k = 4;
+  p.zero = true;
+  return p;
+}
+inline dret::rlz::Params RleParams() {
+  dret::rlz::Params p;
+  p.selection = dret::rlz::Selection::kNone;
+  return p;
+}
+struct GCDAOverRLZ : Kind<dret::gcda::DocListIdxGCDABackend<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzBackend(t_storage, KmerParams()), 8, 4); }
+};
+struct PDLOverRLZ : Kind<dret::pdl::DocListIdxPDLPlain<S, A, RC, RlzBackend>> {
+  static Index Make(S t_storage) { return Index(t_storage, RlzBackend(t_storage, KmerParams()), 8, 4.0f); }
+};
+template <typename TCore>
+struct RmqOver : Kind<dret::rmq::DocListIdxRMQ<S, A, RC, TCore>> {
+  using Index = dret::rmq::DocListIdxRMQ<S, A, RC, TCore>;
+  static Index MakeWith(S t_storage, const dret::rlz::Params& t_p) {
+    return Index(t_storage, TCore(t_storage, RlzBackend(t_storage, t_p)));
+  }
+};
+using SadaRlzCore = dret::rmq::SadaCore<S, A::int_width, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, RlzBackend>;
+using IlcpVRlzCore = dret::rmq::
+    IlcpValueCore<S, A::int_width, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, RlzBackend>;
+using CilcpRlzCore = dret::rmq::
+    CilcpCore<S, A::int_width, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, RlzBackend>;
+struct SadaOverRLZ : RmqOver<SadaRlzCore> {
+  static Index Make(S t_storage) { return MakeWith(t_storage, KmerParams()); }
+};
+struct IlcpVOverRLZ : RmqOver<IlcpVRlzCore> {
+  static Index Make(S t_storage) { return MakeWith(t_storage, RlzParams(true)); }
+};
+struct CilcpOverRLE : RmqOver<CilcpRlzCore> {
+  static Index Make(S t_storage) { return MakeWith(t_storage, RleParams()); }
+};
+
 using Kinds = testing::Types<BruteRI,
                              BruteDA,
                              BruteSAPhi,
@@ -124,7 +166,12 @@ using Kinds = testing::Types<BruteRI,
                              Ilcp,
                              IlcpV,
                              Cilcp,
-                             CilcpV>;
+                             CilcpV,
+                             GCDAOverRLZ,
+                             PDLOverRLZ,
+                             SadaOverRLZ,
+                             IlcpVOverRLZ,
+                             CilcpOverRLE>;
 
 template <typename TKind>
 class StreamRoundTripTest : public BaseConfigTests<8> {
@@ -166,6 +213,21 @@ class StreamRoundTripTest : public BaseConfigTests<8> {
     return answers;
   }
 
+  // The documents containing each pattern, by scanning them.
+  std::vector<std::vector<std::size_t>> Truth() const {
+    std::vector<std::string> docs;
+    for (std::size_t b = 0, e; (e = data_.find('\1', b)) != std::string::npos; b = e + 1)
+      docs.push_back(data_.substr(b, e - b));
+    std::vector<std::vector<std::size_t>> answers;
+    for (const auto& p : patterns_) {
+      std::vector<std::size_t> in;
+      for (std::size_t d = 0; d < docs.size(); ++d)
+        if (docs[d].find(p) != std::string::npos) in.push_back(d);
+      answers.push_back(std::move(in));
+    }
+    return answers;
+  }
+
   std::string data_;
   std::vector<std::string> patterns_;
 };
@@ -193,7 +255,9 @@ TYPED_TEST(StreamRoundTripTest, LoadsWhatItSerialized) {
   sdsl::serialize(loaded, again);
   EXPECT_TRUE(again.str() == stream.str()) << "serializing the loaded index wrote other bytes";
 
-  EXPECT_EQ(this->Answers(loaded), this->Answers(built));
+  const auto answers = this->Answers(built);
+  EXPECT_EQ(answers, this->Truth()) << "the built index does not list the documents of its patterns";
+  EXPECT_EQ(this->Answers(loaded), answers);
   EXPECT_EQ(sdsl::size_in_bytes(loaded), written);  // not built's: the RLCSA's serialize reads its cache files
   const auto sizes_built = built.GetSizeReport();
   const auto sizes_loaded = loaded.GetSizeReport();

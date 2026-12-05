@@ -1,8 +1,8 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
-// The PDL cells: codec x get-doc backend x its grammar variant x policy x block size x storing
-// factor. The indexes are made in pdl_<codec>.cpp (pdl_codecs.h); this file only enumerates and
+// The PDL cells: codec x get-doc backend x its grammar variant (or RLZ parse) x policy x block size x
+// storing factor. The indexes are made in pdl_<codec>.cpp (pdl_codecs.h); this file only enumerates and
 // names.
 //
 
@@ -16,6 +16,7 @@
 #include "cells.h"
 #include "names.h"
 #include "pdl_codecs.h"
+#include "rlz.h"
 
 namespace bench::factories {
 
@@ -54,7 +55,8 @@ std::vector<Cell> Cells(const spec::PDLSweep& t_sweep) {
                       GCDASLPVariant t_gslp,
                       BareSLPVariant t_bslp,
                       DGCDASLPVariant t_dslp,
-                      std::uint32_t t_backend_bs = 1024) {
+                      std::uint32_t t_backend_bs = 1024,
+                      const dret::rlz::Params& t_rlz = {}) {
         for (auto policy : t_sweep.policy)
           for (auto bs : t_sweep.block_size)
             for (auto sf : t_sweep.storing_factor) {
@@ -63,7 +65,7 @@ std::vector<Cell> Cells(const spec::PDLSweep& t_sweep) {
               kv.push_back({"policy", PolicyValue(policy)});
               kv.push_back({"block-size", IntStr(bs)});
               kv.push_back({"storing-factor", SfStr(sf)});
-              const pdl::Params params{bs, sf, policy, gd, t_gslp, t_bslp, t_dslp, t_backend_bs};
+              const pdl::Params params{bs, sf, policy, gd, t_gslp, t_bslp, t_dslp, t_backend_bs, t_rlz};
               Cell cell{.name = KeyedName("PDL", kv), .make = MakeFor(codec, params)};
               cell.rebuild_prefixes = {RebuildPrefix(bs, sf, policy)};
               cell.block_size = bs;
@@ -108,6 +110,10 @@ std::vector<Cell> Cells(const spec::PDLSweep& t_sweep) {
         case GetDocEnum::SAPhiSR:
           // Named by the sr-index subsample rate; built as SA-Phi-R (see factories/pdl.h).
           for (auto s : t_sweep.sa_sampling) emit({{"sa-sampling", IntStr(s)}}, light, iv, full_iv);
+          break;
+        case GetDocEnum::RLZ:
+        case GetDocEnum::RLE:
+          for (const auto& p : rlz::ParsesOf(gd, t_sweep.rlz)) emit(rlz::Keys(p), light, iv, full_iv, 1024, p);
           break;
         case GetDocEnum::SAPhiR:
         case GetDocEnum::RLCSA:

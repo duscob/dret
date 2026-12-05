@@ -22,13 +22,14 @@
 #include "sr-index/r_index.h"
 #include "sr-index/sr_index.h"
 
-#include "dret/config.h"
-#include "dret/doc_list/doc_list_base.h"
-#include "dret/doc_list/doc_list_pdl.h"
 #include "dret/backend/da.h"
 #include "dret/backend/grammar.h"
 #include "dret/backend/rlcsa.h"
+#include "dret/backend/rlz_da.h"
 #include "dret/backend/sa_phi.h"
+#include "dret/config.h"
+#include "dret/doc_list/doc_list_base.h"
+#include "dret/doc_list/doc_list_pdl.h"
 #include "dret/pdl/set_codecs.h"
 #include "dret/pdl/storage_policy.h"
 
@@ -71,6 +72,10 @@ using GetDocsSAPhi_SR = dret::backend::SAPhi<TStorage, kWidth, sri::SrIndexValid
 // RLCSA backing — paper-faithful batched locate(range) + getSequenceForPosition.
 template <typename TStorage>
 using GetDocsRLCSA = dret::backend::RLCSA<TStorage, kWidth>;
+
+// RLZ-compressed and run-length DA (one type; the parse is a runtime parameter).
+template <typename TStorage>
+using GetDocsRlz = dret::backend::RlzDA<TStorage, kWidth>;
 
 // Typed-index aliases. One template per codec; TGetDocs defaults to DA.
 // TStorage and TGetDocs are both parametric.
@@ -117,6 +122,16 @@ template <typename TIndex, typename TGetDocs>
 MakeIndex OverBackend(const Params& t_p, float t_backend_storing_factor) {
   return MakeBy<TIndex>([t_p, t_backend_storing_factor](Storage t_storage) {
     TGetDocs backend(t_storage, t_p.backend_block_size, t_backend_storing_factor);
+    return std::make_shared<TIndex>(
+        t_storage, backend, t_p.block_size, t_p.storing_factor, axes::toPDLStoragePolicy(t_p.policy));
+  });
+}
+
+// The index over the RLZ-compressed (or run-length) DA of t_p.rlz.
+template <typename TIndex, typename TGetDocs>
+MakeIndex OverRlz(const Params& t_p) {
+  return MakeBy<TIndex>([t_p](Storage t_storage) {
+    TGetDocs backend(t_storage, t_p.rlz);
     return std::make_shared<TIndex>(
         t_storage, backend, t_p.block_size, t_p.storing_factor, axes::toPDLStoragePolicy(t_p.policy));
   });
@@ -198,6 +213,9 @@ MakeIndex ByGetDoc(const Params& t_p) {
       return OverDefaultBackend<TCodec<Storage, GetDocsSAPhi_R<Storage>>>(t_p);
     case GetDocEnum::RLCSA:
       return OverDefaultBackend<TCodec<Storage, GetDocsRLCSA<Storage>>>(t_p);
+    case GetDocEnum::RLZ:
+    case GetDocEnum::RLE:
+      return detail::OverRlz<TCodec<Storage, GetDocsRlz<Storage>>, GetDocsRlz<Storage>>(t_p);
     case GetDocEnum::DA:
     default:
       return OverDefaultBackend<TCodec<Storage, GetDocsDA<Storage>>>(t_p);

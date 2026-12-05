@@ -1,8 +1,8 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
-// The RMQ cells: core x get-doc backend x its grammar variant x the core's stored values. The
-// indexes are made in rmq_<core>.cpp (rmq_cores.h); this file only enumerates and names.
+// The RMQ cells: core x get-doc backend x its grammar variant (or RLZ parse) x the core's stored
+// values. The indexes are made in rmq_<core>.cpp (rmq_cores.h); this file only enumerates and names.
 //
 
 #include <algorithm>
@@ -13,6 +13,7 @@
 
 #include "cells.h"
 #include "names.h"
+#include "rlz.h"
 #include "rmq_cores.h"
 
 namespace bench::factories {
@@ -98,6 +99,7 @@ std::vector<Cell> Cells(const spec::RMQSweep& t_sweep) {
           gd == GetDocEnum::DSLP ? t_sweep.dgcda_slp : std::vector<DGCDASLPVariant>{DGCDASLPVariant::Default};
       // The sr-index subsample rate names SA-Phi-SR cells (built as SA-Phi-R, see factories/rmq.h).
       const auto sa_list = gd == GetDocEnum::SAPhiSR ? t_sweep.sa_sampling : std::vector<std::size_t>{0};
+      const auto rlz_list = rlz::ParsesOf(gd, t_sweep.rlz);
 
       for (auto bs : bs_list)
         for (auto sf : sf_list)
@@ -108,33 +110,36 @@ std::vector<Cell> Cells(const spec::RMQSweep& t_sweep) {
             for (auto dslp : dslp_list)
               for (auto rv : rv_list)
                 for (auto pd : pd_list)
-                  for (auto sa : sa_list) {
-                    KV kv{{"get-doc", GetDocValue(gd)}};
-                    if (gd == GetDocEnum::SLP) {
-                      kv.push_back({"slp", SlpPlainValue(gslp)});
-                    } else if (gd == GetDocEnum::SLP_NS) {
-                      for (auto& p : BareKeys(bslp)) kv.push_back(p);
-                    } else if (gd == GetDocEnum::DSLP) {
-                      auto [span, cont] = DiffParts(dslp);
-                      kv.push_back({"span-length", span});
-                      kv.push_back({"slp-container", cont});
-                    } else if (gd == GetDocEnum::SAPhiSR) {
-                      kv.push_back({"sa-sampling", IntStr(sa)});
-                    }
-                    if (sampled || bare_diff) kv.push_back({"block-size", IntStr(bs)});
-                    if (sampled) kv.push_back({"storing-factor", SfStr(sf)});
-                    if (prev_doc_axis) kv.push_back({"prev-doc", PrevDocValue(pd)});
-                    if (run_values_axis) kv.push_back({"run-values", RunValuesValue(rv)});
+                  for (auto sa : sa_list)
+                    for (const auto& rp : rlz_list) {
+                      KV kv{{"get-doc", GetDocValue(gd)}};
+                      if (gd == GetDocEnum::SLP) {
+                        kv.push_back({"slp", SlpPlainValue(gslp)});
+                      } else if (gd == GetDocEnum::SLP_NS) {
+                        for (auto& p : BareKeys(bslp)) kv.push_back(p);
+                      } else if (gd == GetDocEnum::DSLP) {
+                        auto [span, cont] = DiffParts(dslp);
+                        kv.push_back({"span-length", span});
+                        kv.push_back({"slp-container", cont});
+                      } else if (gd == GetDocEnum::SAPhiSR) {
+                        kv.push_back({"sa-sampling", IntStr(sa)});
+                      } else if (gd == GetDocEnum::RLZ) {
+                        for (auto& p : rlz::Keys(rp)) kv.push_back(p);
+                      }
+                      if (sampled || bare_diff) kv.push_back({"block-size", IntStr(bs)});
+                      if (sampled) kv.push_back({"storing-factor", SfStr(sf)});
+                      if (prev_doc_axis) kv.push_back({"prev-doc", PrevDocValue(pd)});
+                      if (run_values_axis) kv.push_back({"run-values", RunValuesValue(rv)});
 
-                    const std::uint32_t cell_bs = sampled || bare_diff ? bs : 512;
-                    const float cell_sf = sampled ? sf : 4.0f;
-                    const rmq::Params params{cell_bs, cell_sf, gd, gslp, bslp, dslp, rv, pd};
-                    Cell cell{.name = KeyedName(CoreName(core), kv), .make = MakeFor(core, params)};
-                    cell.rebuild_prefixes = RebuildPrefixes(core);
-                    if (sampled || bare_diff) cell.block_size = bs;
-                    if (sampled) cell.storing_factor = sf;
-                    cells.push_back(std::move(cell));
-                  }
+                      const std::uint32_t cell_bs = sampled || bare_diff ? bs : 512;
+                      const float cell_sf = sampled ? sf : 4.0f;
+                      const rmq::Params params{cell_bs, cell_sf, gd, gslp, bslp, dslp, rv, pd, rp};
+                      Cell cell{.name = KeyedName(CoreName(core), kv), .make = MakeFor(core, params)};
+                      cell.rebuild_prefixes = RebuildPrefixes(core);
+                      if (sampled || bare_diff) cell.block_size = bs;
+                      if (sampled) cell.storing_factor = sf;
+                      cells.push_back(std::move(cell));
+                    }
           }
     }
   }

@@ -9,6 +9,8 @@
 
 #include <cstdint>
 
+#include "dret/rlz/params.h"
+
 #include "../axes.h"
 #include "cells.h"
 
@@ -25,6 +27,7 @@ struct Params {
   axes::DGCDASLPVariant dgcda_slp;
   axes::RunValuesVariant run_values;
   axes::PrevDocVariant prev_doc;
+  dret::rlz::Params rlz{};  // the parse of get_doc=rlz / rle
 };
 
 MakeIndex MakeSada(const Params& t_params);        // rmq_sada.cpp
