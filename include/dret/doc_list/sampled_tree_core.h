@@ -19,6 +19,9 @@
 //
 //   computeCoverFull(backend, sp, ep, raw, nodes)  the uncovered ranges and the covering nodes
 //   forEachInNode(node, f)                         f(d) for every document of the node's list
+//   forEachInNode(node, rules, f)                  optional: the same, without the list-grammar rules
+//                                                  already expanded in this query (rules, an
+//                                                  ExpandedRules the core starts per query)
 //   kBackendSharesCell                             the backend is built from the sampler's block size
 //                                                  and storing factor (GCDA's grammar), else from the
 //                                                  storage alone, unless the caller sets it up
@@ -53,10 +56,9 @@
 #include "dret/fields.h"
 #include "dret/index_base.h"
 #include "dret/size_report.h"
+#include "dret/slp/rule_expansion.h"
 
 #ifdef DRET_DOC_LIST_PROFILE
-#include <chrono>
-
 #include "dret/doc_list/search_profile.h"
 #endif
 
@@ -116,14 +118,13 @@ class SampledTreeCore
   template <typename TSink>
   void Query(std::size_t t_sp, std::size_t t_ep, std::size_t /*t_m*/, TSink& t_sink) const {
 #ifdef DRET_DOC_LIST_PROFILE
-    using prof_clk = std::chrono::steady_clock;
-    const auto prof_t1 = prof_clk::now();
+    const auto prof_t1 = ProfileTicks();
 #endif
     std::vector<std::pair<std::size_t, std::size_t>> raw_ranges;
     std::vector<std::size_t> nodes;
     sampler_.computeCoverFull(backend_, t_sp, t_ep, raw_ranges, nodes);
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t2 = prof_clk::now();
+    const auto prof_t2 = ProfileTicks();
 #endif
 
     // A reference to the sink, not the sink: some expansions take their report as const&.
@@ -133,26 +134,39 @@ class SampledTreeCore
       backend_(b, e, position);
     }
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t3 = prof_clk::now();
+    const auto prof_t3 = ProfileTicks();
 #endif
 
+    // The stored lists are read through Listed, as sets: a list-grammar rule already expanded in this
+    // query adds no document, so a sampler that can skip one does (slp/rule_expansion.h).
+    thread_local ExpandedRules expanded;
+    expanded.NewQuery();
     for (auto i : nodes) {
       if (t_sink.Done()) return;
       if constexpr (requires { sampler_.ReportNode(i, t_sink); }) {
         sampler_.ReportNode(i, t_sink);
       } else {
+#ifdef DRET_DOC_LIST_PROFILE
+        auto listed = [&t_sink](std::size_t d) {
+          ++dret::search_profile().n_listed;
+          t_sink.Listed(d);
+        };
+#else
         auto listed = [&t_sink](std::size_t d) { t_sink.Listed(d); };
-        sampler_.forEachInNode(i, listed);
+#endif
+        if constexpr (requires { sampler_.forEachInNode(i, expanded, listed); })
+          sampler_.forEachInNode(i, expanded, listed);
+        else
+          sampler_.forEachInNode(i, listed);
       }
     }
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t4 = prof_clk::now();
+    const auto prof_t4 = ProfileTicks();
     {
-      using ns = std::chrono::nanoseconds;
       auto& pr = dret::search_profile();
-      pr.ns_cover += std::chrono::duration_cast<ns>(prof_t2 - prof_t1).count();
-      pr.ns_expand += std::chrono::duration_cast<ns>(prof_t3 - prof_t2).count();
-      pr.ns_combine += std::chrono::duration_cast<ns>(prof_t4 - prof_t3).count();
+      pr.ticks_cover += prof_t2 - prof_t1;
+      pr.ticks_expand += prof_t3 - prof_t2;
+      pr.ticks_combine += prof_t4 - prof_t3;
       ++pr.n_queries;
       pr.n_nodes += nodes.size();
       for (const auto& r : raw_ranges) pr.n_raw_positions += r.second - r.first;

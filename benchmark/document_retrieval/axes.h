@@ -97,12 +97,14 @@ enum class GetDocEnum {
 // GCDA's TSLP choice. The RMQ-SLP path also consults this so SADA / ILCP /
 // CILCP-SLP reuse the SLP cache file built for the matching GCDA variant.
 // `Light` is the canonical GCDA TSLP (grammar::LightSLP<...>) — the family
-// default; the other three are alternative grammar representations.
+// default; the others are alternative grammar representations. LightLengths is GCDA's only (the
+// RMQ, PDL and SLP-NS families refuse it).
 enum class GCDASLPVariant {
   Light,         // grammar::LightSLP<...> — canonical GCDA TSLP; the family default
   CompactBP,     // grammar::CompactBPSLP<>
   CompactLOUDS,  // grammar::CompactLOUDSSLP<>
-  Combined,          // grammar::CombinedSLPWithUnitCover<> (sampled-ondemand)
+  Combined,      // grammar::CombinedSLPWithUnitCover<> (sampled-ondemand)
+  LightLengths,  // grammar::LightSLP over grammar::SLP: Light plus each rule's span length
 };
 
 // Bare-SLP container choice for the SLP-NS family. enc_vector<> is excluded:

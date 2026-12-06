@@ -41,6 +41,12 @@ namespace bench::factories::gcda {
 using SLP_Light     = grammar::LightSLP<grammar::BasicSLP<sdsl::int_vector<>>,
                                           grammar::SampledSLP<>,
                                           grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+// The light grammar with each rule's span length (grammar::SLP instead of grammar::BasicSLP), so a
+// range inside a leaf is reached by skipping whole rules (dret::SkipWhole). Shares the light grammar's
+// rules, tree and covers files and adds the lengths (slp_components.h).
+using SLP_LightLengths = grammar::LightSLP<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>,
+                                           grammar::SampledSLP<>,
+                                           grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
 using SLP_CompactBP   = grammar::CompactBPSLP<>;
 using SLP_CompactLOUDS = grammar::CompactLOUDSSLP<>;
 // Bit-compressed (int_vector) rules, lengths, and leaves — matches light/compact.

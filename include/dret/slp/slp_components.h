@@ -92,6 +92,25 @@ std::vector<Component> CacheComponents(const grammar::LightSLP<TSLP, TSampledSLP
           {CellKey(t_keys, conf::kDaLeafCovers, t_cell), TypeHash<TChunks>(), SerializedSize(t_lslp) - grammar - tree}};
 }
 
+// The same over a grammar that stores its rules' span lengths (grammar::SLP, the "light-lengths"
+// representation). grammar::SLP serializes its rules as grammar::BasicSLP does, then the lengths, so
+// the rules are the light grammar's file (same key, same type) and the lengths a collection-level file
+// of their own: a cache holding the light representation gains only the lengths.
+template <typename TVars, typename TLengths, typename TSampledSLP, typename TChunks>
+std::vector<Component> CacheComponents(
+    const grammar::LightSLP<grammar::SLP<TVars, TLengths>, TSampledSLP, TChunks>& t_lslp,
+    const JSON& t_keys,
+    const SampledTreeCell& t_cell) {
+  using Rules = grammar::BasicSLP<TVars>;
+  const auto rules = SerializedSize(static_cast<const Rules&>(t_lslp));
+  const auto grammar = SerializedSize(static_cast<const grammar::SLP<TVars, TLengths>&>(t_lslp));
+  const auto tree = SerializedSize(static_cast<const TSampledSLP&>(t_lslp));
+  return {{KeyName(t_keys, conf::kDaGrammar), TypeHash<Rules>(), rules},
+          {KeyName(t_keys, conf::kDaGrammarLengths), TypeHash<TLengths>(), grammar - rules},
+          {CellKey(t_keys, conf::kDaSampledTree, t_cell), TypeHash<TSampledSLP>(), tree},
+          {CellKey(t_keys, conf::kDaLeafCovers, t_cell), TypeHash<TChunks>(), SerializedSize(t_lslp) - grammar - tree}};
+}
+
 //~~~~~~~  Compact BP / LOUDS: grammar encoding + leaves in it + sampled tree  ~~~~~~~
 
 namespace internal {

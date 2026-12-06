@@ -236,6 +236,8 @@ MakeIndex ByGetDoc(const Params& t_p) {
           return detail::OverCore<TCoreOf<GetDocSLP<Storage, SLP_CompactLOUDS>>>(bs, sf);
         case GCDASLPVariant::Combined:
           return detail::OverCore<TCoreOf<GetDocSLP<Storage, SLP_Combined>>>(bs, sf);
+        case GCDASLPVariant::LightLengths:
+          throw std::invalid_argument("rmq: gcda_slp light_lengths is a GCDA representation only");
         case GCDASLPVariant::Light:
         default:
           return detail::OverCore<TCoreOf<GetDocSLP<Storage, SLP_Light>>>(bs, sf);

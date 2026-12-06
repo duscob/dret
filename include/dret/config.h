@@ -36,6 +36,7 @@ constexpr std::string_view kDA = "da";
 // of the prefix patterns below. Each name says what the file holds; its type
 // hash says how it is encoded.
 constexpr std::string_view kDaGrammar = "daGrammar";              // RePair grammar of the DA
+constexpr std::string_view kDaGrammarLengths = "daGrammarLengths";  // span length of each of its rules
 constexpr std::string_view kDaGrammarSeq = "daGrammarSeq";        // its top-level sequence
 constexpr std::string_view kDaCnfGrammar = "daCnfGrammar";        // the DA grammar in CNF
 constexpr std::string_view kDaCnfGrammarBP = "daCnfGrammarBP";    // CNF grammar as a BP tree
@@ -131,6 +132,7 @@ struct Keys {
         {conf::kDocEnds, "doc_end"},
         {conf::kDA, "da"},
         {conf::kDaGrammar, "da_grammar"},
+        {conf::kDaGrammarLengths, "da_grammar_lengths"},
         {conf::kDaGrammarSeq, "da_grammar_seq"},
         {conf::kDaCnfGrammar, "da_cnf_grammar"},
         {conf::kDaCnfGrammarBP, "da_cnf_grammar_bp"},

@@ -71,6 +71,8 @@ inline const char* SlpPlainValue(axes::GCDASLPVariant t_v) {
       return "compact-louds";
     case axes::GCDASLPVariant::Combined:
       return "combined";
+    case axes::GCDASLPVariant::LightLengths:
+      return "light-lengths";
     case axes::GCDASLPVariant::Light:
     default:
       return "light";

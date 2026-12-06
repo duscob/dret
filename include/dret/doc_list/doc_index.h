@@ -52,8 +52,6 @@
 #include "dret/size_report.h"
 
 #ifdef DRET_DOC_LIST_PROFILE
-#include <chrono>
-
 #include "dret/doc_list/search_profile.h"
 #endif
 
@@ -126,13 +124,12 @@ class DocIndex : public DocListIndexExtStorage<TStorage, TAlphabet> {
       core_.Query(t_pattern, t_sink);
     } else {
 #ifdef DRET_DOC_LIST_PROFILE
-      const auto prof_t0 = std::chrono::steady_clock::now();
+      const auto prof_t0 = ProfileTicks();
 #endif
       const auto [sp, ep] = Count(t_pattern);
 #ifdef DRET_DOC_LIST_PROFILE
       if constexpr (requires { TCore::kProfiled; }) {
-        search_profile().ns_count +=
-            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - prof_t0).count();
+        search_profile().ticks_count += ProfileTicks() - prof_t0;
       }
 #endif
       if (sp >= ep) return;
