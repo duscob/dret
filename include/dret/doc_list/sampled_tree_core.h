@@ -55,8 +55,6 @@
 #include "dret/size_report.h"
 
 #ifdef DRET_DOC_LIST_PROFILE
-#include <chrono>
-
 #include "dret/doc_list/search_profile.h"
 #endif
 
@@ -116,14 +114,13 @@ class SampledTreeCore
   template <typename TSink>
   void Query(std::size_t t_sp, std::size_t t_ep, std::size_t /*t_m*/, TSink& t_sink) const {
 #ifdef DRET_DOC_LIST_PROFILE
-    using prof_clk = std::chrono::steady_clock;
-    const auto prof_t1 = prof_clk::now();
+    const auto prof_t1 = ProfileTicks();
 #endif
     std::vector<std::pair<std::size_t, std::size_t>> raw_ranges;
     std::vector<std::size_t> nodes;
     sampler_.computeCoverFull(backend_, t_sp, t_ep, raw_ranges, nodes);
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t2 = prof_clk::now();
+    const auto prof_t2 = ProfileTicks();
 #endif
 
     // A reference to the sink, not the sink: some expansions take their report as const&.
@@ -133,7 +130,7 @@ class SampledTreeCore
       backend_(b, e, position);
     }
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t3 = prof_clk::now();
+    const auto prof_t3 = ProfileTicks();
 #endif
 
     for (auto i : nodes) {
@@ -141,18 +138,24 @@ class SampledTreeCore
       if constexpr (requires { sampler_.ReportNode(i, t_sink); }) {
         sampler_.ReportNode(i, t_sink);
       } else {
+#ifdef DRET_DOC_LIST_PROFILE
+        auto listed = [&t_sink](std::size_t d) {
+          ++dret::search_profile().n_listed;
+          t_sink.Listed(d);
+        };
+#else
         auto listed = [&t_sink](std::size_t d) { t_sink.Listed(d); };
+#endif
         sampler_.forEachInNode(i, listed);
       }
     }
 #ifdef DRET_DOC_LIST_PROFILE
-    const auto prof_t4 = prof_clk::now();
+    const auto prof_t4 = ProfileTicks();
     {
-      using ns = std::chrono::nanoseconds;
       auto& pr = dret::search_profile();
-      pr.ns_cover += std::chrono::duration_cast<ns>(prof_t2 - prof_t1).count();
-      pr.ns_expand += std::chrono::duration_cast<ns>(prof_t3 - prof_t2).count();
-      pr.ns_combine += std::chrono::duration_cast<ns>(prof_t4 - prof_t3).count();
+      pr.ticks_cover += prof_t2 - prof_t1;
+      pr.ticks_expand += prof_t3 - prof_t2;
+      pr.ticks_combine += prof_t4 - prof_t3;
       ++pr.n_queries;
       pr.n_nodes += nodes.size();
       for (const auto& r : raw_ranges) pr.n_raw_positions += r.second - r.first;

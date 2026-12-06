@@ -397,13 +397,15 @@ auto BM_Query = [](benchmark::State& t_state,
   {
     const auto& pr = dret::search_profile();
     const double q = pr.n_queries ? static_cast<double>(pr.n_queries) : 1.0;
-    t_state.counters["prof_count_ns_x_q"] = pr.ns_count / q;
-    t_state.counters["prof_cover_ns_x_q"] = pr.ns_cover / q;
-    t_state.counters["prof_expand_ns_x_q"] = pr.ns_expand / q;
-    t_state.counters["prof_combine_ns_x_q"] = pr.ns_combine / q;
+    static const double ns_per_tick = per_pattern_timing::CalibrateNsPerTick();  // the profile counts TSC ticks
+    t_state.counters["prof_count_ns_x_q"] = pr.ticks_count * ns_per_tick / q;
+    t_state.counters["prof_cover_ns_x_q"] = pr.ticks_cover * ns_per_tick / q;
+    t_state.counters["prof_expand_ns_x_q"] = pr.ticks_expand * ns_per_tick / q;
+    t_state.counters["prof_combine_ns_x_q"] = pr.ticks_combine * ns_per_tick / q;
     t_state.counters["prof_nodes_x_q"] = pr.n_nodes / q;
     t_state.counters["prof_rawpos_x_q"] = pr.n_raw_positions / q;
     t_state.counters["prof_docs_x_q"] = pr.n_docs / q;
+    t_state.counters["prof_listed_x_q"] = pr.n_listed / q;
   }
 #endif
 
