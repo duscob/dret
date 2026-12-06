@@ -81,6 +81,12 @@ class GrammarTree : public FieldsComponent<GrammarTree<TStorage, t_width, TSets>
     ForEachInSet(*sets_, t_i, t_report);
   }
 
+  // The node's list without the list-grammar rules already expanded in this query (node_sets.h).
+  template <typename TReport>
+  void forEachInNode(std::size_t t_i, ExpandedRules& t_rules, TReport& t_report) const {
+    ForEachInSet(*sets_, t_i, t_rules, t_report);
+  }
+
   uint32_t block_size() const { return block_size_; }
 
   float storing_factor() const { return storing_factor_; }

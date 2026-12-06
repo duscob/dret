@@ -107,6 +107,16 @@ class SeparatedRePairLists {
     for (auto k = select_(t_i); k < end; ++k) ExpandSymbol(slp_, seq_[k], t_report);
   }
 
+  // ForEach without the rules already expanded in t_rules's query (rule_expansion.h): a document of a
+  // skipped rule was reported then, so with set semantics the lists read in one query still give every
+  // document.
+  template <typename TReport>
+  void ForEach(size_type t_i, ExpandedRules& t_rules, TReport& t_report) const {
+    t_rules.Fit(slp_.Variables() + 1);
+    const auto end = select_(t_i + 1);
+    for (auto k = select_(t_i); k < end; ++k) ExpandSymbolOnce(slp_, seq_[k], t_rules, t_report);
+  }
+
   const TSLP& GetSLP() const { return slp_; }
 
   const TSeq& GetSequence() const { return seq_; }

@@ -30,8 +30,8 @@
 #include "dret/backend/backend.h"
 #include "dret/backend/sa_phi.h"
 #include "dret/collection.h"
-#include "dret/doc_list/doc_list_gcda.h"
 #include "dret/doc_list/doc_index.h"
+#include "dret/doc_list/doc_list_gcda.h"
 #include "dret/doc_list/node_sets.h"
 #include "dret/doc_list/sampled_tree_core.h"
 #include "dret/fields.h"
@@ -73,6 +73,12 @@ class SampledTree : public FieldsComponent<SampledTree<TStorage, t_width, TSampl
   template <typename TReport>
   void forEachInNode(std::size_t t_i, TReport& t_report) const {
     ForEachInSet(*sets_, t_i, t_report);
+  }
+
+  // The node's list without the list-grammar rules already expanded in this query (node_sets.h).
+  template <typename TReport>
+  void forEachInNode(std::size_t t_i, ExpandedRules& t_rules, TReport& t_report) const {
+    ForEachInSet(*sets_, t_i, t_rules, t_report);
   }
 
   uint32_t block_size() const { return block_size_; }

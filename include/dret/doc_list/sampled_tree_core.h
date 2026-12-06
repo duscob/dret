@@ -19,6 +19,9 @@
 //
 //   computeCoverFull(backend, sp, ep, raw, nodes)  the uncovered ranges and the covering nodes
 //   forEachInNode(node, f)                         f(d) for every document of the node's list
+//   forEachInNode(node, rules, f)                  optional: the same, without the list-grammar rules
+//                                                  already expanded in this query (rules, an
+//                                                  ExpandedRules the core starts per query)
 //   kBackendSharesCell                             the backend is built from the sampler's block size
 //                                                  and storing factor (GCDA's grammar), else from the
 //                                                  storage alone, unless the caller sets it up
@@ -53,6 +56,7 @@
 #include "dret/fields.h"
 #include "dret/index_base.h"
 #include "dret/size_report.h"
+#include "dret/slp/rule_expansion.h"
 
 #ifdef DRET_DOC_LIST_PROFILE
 #include "dret/doc_list/search_profile.h"
@@ -133,6 +137,10 @@ class SampledTreeCore
     const auto prof_t3 = ProfileTicks();
 #endif
 
+    // The stored lists are read through Listed, as sets: a list-grammar rule already expanded in this
+    // query adds no document, so a sampler that can skip one does (slp/rule_expansion.h).
+    thread_local ExpandedRules expanded;
+    expanded.NewQuery();
     for (auto i : nodes) {
       if (t_sink.Done()) return;
       if constexpr (requires { sampler_.ReportNode(i, t_sink); }) {
@@ -146,7 +154,10 @@ class SampledTreeCore
 #else
         auto listed = [&t_sink](std::size_t d) { t_sink.Listed(d); };
 #endif
-        sampler_.forEachInNode(i, listed);
+        if constexpr (requires { sampler_.forEachInNode(i, expanded, listed); })
+          sampler_.forEachInNode(i, expanded, listed);
+        else
+          sampler_.forEachInNode(i, listed);
       }
     }
 #ifdef DRET_DOC_LIST_PROFILE
