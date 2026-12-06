@@ -26,6 +26,7 @@
 #include "dret/collection.h"
 #include "dret/construct_base.h"
 #include "dret/doc_list/doc_index.h"
+#include "dret/doc_list/node_sets.h"
 #include "dret/doc_list/sampled_tree_core.h"
 #include "dret/fields.h"
 #include "dret/index_base.h"
@@ -73,11 +74,11 @@ class GrammarTree : public FieldsComponent<GrammarTree<TStorage, t_width, TSets>
     CoverToRanges(t_sp, t_ep, range, !t_nodes.empty(), t_raw_ranges);
   }
 
-  // The node's list as the sets codec gives it (a grammar-compressed list expands into a vector; a
-  // plain one is read in place).
+  // The node's list as the sets codec gives it: a grammar-compressed list expanded symbol by symbol into
+  // the report, a plain one read in place (node_sets.h).
   template <typename TReport>
   void forEachInNode(std::size_t t_i, TReport& t_report) const {
-    for (const auto& d : (*sets_)[t_i]) t_report(static_cast<std::size_t>(d));
+    ForEachInSet(*sets_, t_i, t_report);
   }
 
   uint32_t block_size() const { return block_size_; }

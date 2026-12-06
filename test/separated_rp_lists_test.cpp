@@ -1,9 +1,10 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/29/26.
 //
-// dret::SeparatedRePairLists: every list comes back as it went in, the structure survives copies, moves
-// and a stream round trip, and no rule spans two lists (the build throws if one does, so building
-// over inputs where Re-Pair would otherwise pair across boundaries is the check).
+// dret::SeparatedRePairLists: every list comes back as it went in (operator[] and ForEach), the
+// structure survives copies, moves and a stream round trip, and no rule spans two lists (the build
+// throws if one does, so building over inputs where Re-Pair would otherwise pair across boundaries is
+// the check).
 //
 
 #include <gtest/gtest.h>
@@ -57,9 +58,16 @@ std::vector<std::vector<uint32_t>> RandomLists(std::size_t t_n_lists, uint32_t t
   return lists;
 }
 
+// Each list through operator[] and through ForEach (expanded into the report, same order).
 void ExpectSameLists(const Sep& t_sep, const std::vector<std::vector<uint32_t>>& t_lists) {
   ASSERT_EQ(t_sep.size(), t_lists.size());
-  for (std::size_t i = 0; i < t_lists.size(); ++i) EXPECT_EQ(t_sep[i + 1], t_lists[i]) << "list " << i + 1;
+  for (std::size_t i = 0; i < t_lists.size(); ++i) {
+    EXPECT_EQ(t_sep[i + 1], t_lists[i]) << "list " << i + 1;
+    std::vector<uint32_t> reported;
+    auto report = [&reported](std::size_t d) { reported.push_back(static_cast<uint32_t>(d)); };
+    t_sep.ForEach(i + 1, report);
+    EXPECT_EQ(reported, t_lists[i]) << "list " << i + 1 << " through ForEach";
+  }
 }
 
 TEST(SeparatedRePairListsTest, SmallHandMade) {

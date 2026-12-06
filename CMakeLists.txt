@@ -73,6 +73,7 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/include/dret/slp/da_grammar.h
         ${PROJECT_SOURCE_DIR}/include/dret/slp/gcda_grammar.h
         ${PROJECT_SOURCE_DIR}/include/dret/slp/separated_rp_lists.h
+        ${PROJECT_SOURCE_DIR}/include/dret/slp/rule_expansion.h
         ${PROJECT_SOURCE_DIR}/include/dret/slp/bare_grammar.h
         ${PROJECT_SOURCE_DIR}/include/dret/slp/slp_components.h
         ${PROJECT_SOURCE_DIR}/include/dret/slp/slp_tools.h
@@ -100,6 +101,7 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/list_sink.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/brute_core.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/sampled_tree_core.h
+        ${PROJECT_SOURCE_DIR}/include/dret/doc_list/node_sets.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/doc_list_brute.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/doc_list_brute_backend.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/doc_list_rmq.h

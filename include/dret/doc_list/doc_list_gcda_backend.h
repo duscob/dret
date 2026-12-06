@@ -32,6 +32,7 @@
 #include "dret/collection.h"
 #include "dret/doc_list/doc_list_gcda.h"
 #include "dret/doc_list/doc_index.h"
+#include "dret/doc_list/node_sets.h"
 #include "dret/doc_list/sampled_tree_core.h"
 #include "dret/fields.h"
 #include "dret/index_base.h"
@@ -71,7 +72,7 @@ class SampledTree : public FieldsComponent<SampledTree<TStorage, t_width, TSampl
 
   template <typename TReport>
   void forEachInNode(std::size_t t_i, TReport& t_report) const {
-    for (const auto& d : (*sets_)[t_i]) t_report(static_cast<std::size_t>(d));
+    ForEachInSet(*sets_, t_i, t_report);
   }
 
   uint32_t block_size() const { return block_size_; }

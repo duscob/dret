@@ -34,6 +34,8 @@
 #include <grammar/slp.h>
 #include <grammar/slp_helper.h>
 
+#include "dret/slp/rule_expansion.h"
+
 namespace dret {
 
 template <typename TSLP = grammar::BasicSLP<sdsl::int_vector<>>,
@@ -95,6 +97,14 @@ class SeparatedRePairLists {
     const auto end = select_(t_i + 1);
     for (auto k = select_(t_i); k < end; ++k) slp_.Span(seq_[k], std::back_inserter(list));
     return list;
+  }
+
+  // t_report(d) for every document of the i-th list, in operator[]'s order, without building the list:
+  // each symbol expanded straight into the report.
+  template <typename TReport>
+  void ForEach(size_type t_i, TReport& t_report) const {
+    const auto end = select_(t_i + 1);
+    for (auto k = select_(t_i); k < end; ++k) ExpandSymbol(slp_, seq_[k], t_report);
   }
 
   const TSLP& GetSLP() const { return slp_; }
