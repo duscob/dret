@@ -28,6 +28,8 @@ MakeIndex Make(GCDASLPVariant t_slp, std::uint32_t t_bs, float t_sf) {
       return MakeOf<TIdx<Storage, gcda::SLP_CompactLOUDS, TSets>>(t_bs, t_sf);
     case GCDASLPVariant::Combined:
       return MakeOf<TIdx<Storage, gcda::SLP_Combined, TSets>>(t_bs, t_sf);
+    case GCDASLPVariant::LightLengths:
+      return MakeOf<TIdx<Storage, gcda::SLP_LightLengths, TSets>>(t_bs, t_sf);
     case GCDASLPVariant::Light:
     default:
       return MakeOf<TIdx<Storage, gcda::SLP_Light, TSets>>(t_bs, t_sf);

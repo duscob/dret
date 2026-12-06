@@ -68,6 +68,13 @@ using GL = grammar::LightSLP<grammar::BasicSLP<sdsl::int_vector<>>,
 struct GCDASepLists : Kind<dret::gcda::DocListIdxGCDA<S, A, RC, GL, dret::SeparatedRePairLists<>>> {
   static Index Make(S t_storage) { return Index(t_storage, 8, 4); }
 };
+// GCDA over the light grammar with span lengths (benchmark "light-lengths").
+using GLL = grammar::LightSLP<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>,
+                              grammar::SampledSLP<>,
+                              grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+struct GCDALightLengths : Kind<dret::gcda::DocListIdxGCDA<S, A, RC, GLL, dret::SeparatedRePairLists<>>> {
+  static Index Make(S t_storage) { return Index(t_storage, 8, 4); }
+};
 struct PDL : Kind<dret::pdl::DocListIdxPDLPlain<S>> {
   static Index Make(S t_storage) { return Index(t_storage, 8, 4.0f); }
 };
@@ -90,6 +97,7 @@ using Kinds = testing::Types<BruteRI,
                              GCDADiff,
                              GCDAOverDA,
                              GCDASepLists,
+                             GCDALightLengths,
                              PDL,
                              PDLOverRLCSA,
                              Sada,

@@ -51,7 +51,8 @@
         "light",
         "compact_bp",
         "compact_louds",
-        "combined"
+        "combined",
+        "light_lengths"
       ],
       "sets": [
         "rp-concat",

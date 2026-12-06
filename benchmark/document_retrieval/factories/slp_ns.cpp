@@ -6,6 +6,7 @@
 // document lists, at the (block size, storing factor) of the GCDA cell it reads.
 //
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,8 @@ MakeIndex MakeSampled(GCDASLPVariant t_slp, std::uint32_t t_bs, float t_sf) {
       return MakeOf<slp_ns::Idx<Storage, gcda::SLP_CompactBP>>(t_bs, t_sf);
     case GCDASLPVariant::CompactLOUDS:
       return MakeOf<slp_ns::Idx<Storage, gcda::SLP_CompactLOUDS>>(t_bs, t_sf);
+    case GCDASLPVariant::LightLengths:
+      throw std::invalid_argument("slp_ns: gcda_slp light_lengths is a GCDA representation only");
     case GCDASLPVariant::Light:
     default:
       return MakeOf<slp_ns::Idx<Storage, gcda::SLP_Light>>(t_bs, t_sf);

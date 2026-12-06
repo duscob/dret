@@ -98,6 +98,7 @@ struct EnumTraits<GCDASLPVariant> {
     if (s == "compact_bp")    return GCDASLPVariant::CompactBP;
     if (s == "compact_louds") return GCDASLPVariant::CompactLOUDS;
     if (s == "combined")          return GCDASLPVariant::Combined;
+    if (s == "light_lengths") return GCDASLPVariant::LightLengths;
     return std::nullopt;
   }
 
@@ -107,6 +108,8 @@ struct EnumTraits<GCDASLPVariant> {
       case GCDASLPVariant::CompactBP:    return "CompactBP";
       case GCDASLPVariant::CompactLOUDS: return "CompactLOUDS";
       case GCDASLPVariant::Combined:         return "Combined";
+      case GCDASLPVariant::LightLengths:
+        return "LightLengths";
     }
     return "UNKNOWN";
   }

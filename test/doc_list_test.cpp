@@ -712,6 +712,40 @@ TEST_F(RMQSLPCacheReuseTest, rmq_slp_reuses_gcda_slp_cache) {
   EXPECT_EQ(ComponentTimes(components, config_), before);
 }
 
+// GCDA over the light grammar with span lengths ("light-lengths") next to plain GCDA: it shares the
+// light grammar's rules, sampled tree and leaf covers files, untouched, adds only the lengths, and
+// answers the same.
+TEST_F(RMQSLPCacheReuseTest, gcda_light_lengths_reuses_light_files) {
+  using S = ExternalGenericStorage;
+  using A = dret::Alphabet<>;
+  using RC = sri::RIndexCount<S, A>;
+  using TLight = grammar::LightSLP<grammar::BasicSLP<sdsl::int_vector<>>,
+                                   grammar::SampledSLP<>,
+                                   grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+  using TLengths = grammar::LightSLP<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>,
+                                     grammar::SampledSLP<>,
+                                     grammar::Chunks<sdsl::int_vector<>, sdsl::int_vector<>>>;
+  const dret::SampledTreeCell cell{2, 4};
+
+  dret::gcda::DocListIdxGCDA<S, A, RC, TLight> light(std::ref(storage_), cell.block_size, cell.storing_factor);
+  construct(light, config_);
+  const auto light_components = dret::CacheComponents(TLight{}, config_.keys, cell);
+  const auto before = ComponentTimes(light_components, config_);
+
+  dret::gcda::DocListIdxGCDA<S, A, RC, TLengths> lengths(std::ref(storage_), cell.block_size, cell.storing_factor);
+  construct(lengths, config_);
+  lengths.load(config_);
+
+  EXPECT_EQ(ComponentTimes(light_components, config_), before);
+  const auto components = dret::CacheComponents(TLengths{}, config_.keys, cell);
+  ASSERT_EQ(components.size(), 4u);
+  EXPECT_EQ(dret::ComponentFile(components[0], config_), dret::ComponentFile(light_components[0], config_));
+  EXPECT_EQ(dret::ComponentFile(components[2], config_), dret::ComponentFile(light_components[1], config_));
+  EXPECT_EQ(dret::ComponentFile(components[3], config_), dret::ComponentFile(light_components[2], config_));
+  EXPECT_TRUE(dret::ComponentsExist(components, config_));
+  ExpectReuseResults(lengths, "light-lengths");
+}
+
 // The RMQ backend for GCDA's differential grammar without the sampled tree: a
 // bare DifferentialSLP whose block size is the sample spacing. Each block size
 // answers correctly and stores its own samples; the grammar, roots and span

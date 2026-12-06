@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 #include <sdsl/util.hpp>
@@ -143,6 +144,8 @@ MakeIndex ByGetDoc(const Params& t_p) {
           return OverDefaultBackend<TCodec<Storage, GetDocsSLP<Storage, gcda::SLP_CompactLOUDS>>>(t_p);
         case GCDASLPVariant::Combined:
           return OverDefaultBackend<TCodec<Storage, GetDocsSLP<Storage, gcda::SLP_Combined>>>(t_p);
+        case GCDASLPVariant::LightLengths:
+          throw std::invalid_argument("pdl: gcda_slp light_lengths is a GCDA representation only");
         case GCDASLPVariant::Light:
         default: {
           using TGD = GetDocsSLP<Storage, gcda::SLP_Light>;

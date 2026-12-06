@@ -13,6 +13,7 @@
 #include <sdsl/io.hpp>
 
 #include <grammar/sampled_slp.h>
+#include <grammar/slp.h>
 
 namespace dret {
 
@@ -57,6 +58,17 @@ void collectSizes(SizeReport& out,
                   const grammar::LightSLP<TSLP, TSampledSLP, TChunks>& slp,
                   const std::string& prefix = "") {
   append(out, prefix + "base_slp", sdsl::size_in_bytes(static_cast<const TSLP&>(slp)));
+  append(out, prefix + "sampled_slp", sdsl::size_in_bytes(static_cast<const TSampledSLP&>(slp)));
+  append(out, prefix + "covers", sdsl::size_in_bytes(slp.GetCovers()));
+}
+
+// The same over a grammar with span lengths (light-lengths): the lengths apart from the rules.
+template <typename TVars, typename TLengths, typename TSampledSLP, typename TChunks>
+void collectSizes(SizeReport& out,
+                  const grammar::LightSLP<grammar::SLP<TVars, TLengths>, TSampledSLP, TChunks>& slp,
+                  const std::string& prefix = "") {
+  append(out, prefix + "base_slp", sdsl::size_in_bytes(static_cast<const grammar::BasicSLP<TVars>&>(slp)));
+  append(out, prefix + "span_lengths", sdsl::size_in_bytes(slp.GetRulesLengths()));
   append(out, prefix + "sampled_slp", sdsl::size_in_bytes(static_cast<const TSampledSLP&>(slp)));
   append(out, prefix + "covers", sdsl::size_in_bytes(slp.GetCovers()));
 }
