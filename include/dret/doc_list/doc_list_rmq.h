@@ -412,6 +412,7 @@ class IlcpLikeCore
     // Visits run i over its positions inside [sp_orig, ep_orig): the head
     // document first, then -- unless the marker stop fires at the head -- the
     // fan-out of the rest of the run, all in one backend expansion (VisitRun).
+    // Every run, the right straddler included, is visited with the marker stop.
     // For the last run select(i+2) is undefined; run_heads_->size() is the safe
     // sentinel.
     //
@@ -424,19 +425,14 @@ class IlcpLikeCore
     // other run reports. (The converse case, first two positions in different
     // documents, does not fire the peek and fans out normally.)
     //
-    // The head document is de-duplicated like any other: CILCP reaches a run
-    // even with an already-reported head when the run straddles the right end
-    // of the range (stop_if_reported = false below), because its fan-out may
-    // still hold the first occurrence of some other document.
-    auto visit = [this, &select, &state, &is_reported, &report_dedup](std::size_t i, bool stop_if_reported) {
+    auto visit = [this, &select, &state, &is_reported, &report_dedup](std::size_t i) {
       const std::size_t head = static_cast<std::size_t>(select(i + 1));
       const std::size_t run_start = std::max(state.sp_orig, head);
       const std::size_t next_head = (i + 1 < n_runs_) ? static_cast<std::size_t>(select(i + 2)) : run_heads_->size();
       const std::size_t run_end = std::min(state.ep_orig - 1, next_head - 1);
       return internal::VisitRun<kVariant == IlcpPartition::CILCP>(
-          get_doc_, run_start, run_end + 1, stop_if_reported, is_reported, report_dedup);
+          get_doc_, run_start, run_end + 1, /*stop_if_reported=*/true, is_reported, report_dedup);
     };
-    auto visit_marked = [&visit](std::size_t i) { return visit(i, true); };
 
     // The marker-based stop is sound for ILCP everywhere: its runs are
     // value-uniform, so a run's stored value equals the value at each of its
@@ -460,10 +456,9 @@ class IlcpLikeCore
     // the head is an adjacent occurrence of that document and so has ILCP >= m,
     // and for an unmerged run by value-uniformity. Either way the run holds no
     // first occurrence, so its fan-out cannot yield a new document and skipping
-    // it is free. The boundary runs never reach this code path; they are fanned
-    // out unconditionally below.
+    // it is free. The right straddler is visited after the recursion, below.
     if constexpr (kVariant != IlcpPartition::CILCP) {
-      ListDocsRMQSchemeVisit(run_sp, run_ep, *rmq_, visit_marked);
+      ListDocsRMQSchemeVisit(run_sp, run_ep, *rmq_, visit);
     } else {
       const std::size_t last = run_ep - 1;
       const std::size_t after_last =
@@ -488,15 +483,22 @@ class IlcpLikeCore
       // for a merged run only by borrowing a minimum from outside the range,
       // which is exactly what excluding the right straddler rules out.
       const std::size_t hi = run_ep - (clip_hi ? 1 : 0);
-      if (run_sp < hi)
-        ListDocsRMQSchemeVisit(run_sp, hi, *rmq_, visit_marked);
+      if (run_sp < hi) ListDocsRMQSchemeVisit(run_sp, hi, *rmq_, visit);
 
       // AFTER the recursion, never before: the right straddler's stored minimum
       // may be attained outside the range, so fanning it out first can mark a
       // document whose first occurrence lies inside and cause a spurious stop
       // there. (Measured: doing this first gives wrong answers.)
-      if (clip_hi)
-        visit(last, false);
+      //
+      // With the marker stop: once the recursion is done, every document that
+      // occurs before the straddler is reported, so an already-reported head is
+      // a repeat occurrence, with ILCP >= m. An ilcp-constant run then has
+      // every in-range value >= m and holds no first occurrence, and a same-doc
+      // run holds only the head's document: the rest of the run reports
+      // nothing (proof: the thesis, Section 6.4.3, Proposition 6.4.5). The
+      // visit used to fan the run out anyway, reading every in-range cell of an
+      // ilcp-constant run whose second position held another document.
+      if (clip_hi) visit(last);
     }
   }
 
