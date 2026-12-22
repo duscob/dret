@@ -36,11 +36,12 @@ Each entry in `sweep` is one family block. The driver expands each block's Carte
 | `brute`  | `kind` (`r-index` / `sr-index`), `sampling_size` |
 | `rmq_freq`  | `core` (`sada` / `ilcp` / `cilcp`), `oracle` (`rank` / `doc_isa`), `block_size` |
 | `gcda_occs` | `oracle` (`rank` / `doc_isa`), `block_size` |
+| `wt` | none: the wavelet tree on the document array alone |
 
 With `"task": "frequency"` a query returns each document with its frequency, and the answers dump
 (`-print_results_dir`) writes `d:f` per document. Only the indexes that compute frequencies can run
 it (the others are skipped with an error): `brute` (all but `count`), `slp_ns`, `gcda` with
-`counts: plain`, `rmq_freq` and `gcda_occs`. The last two need a frequency oracle: `rank`, over a
+`counts: plain`, `rmq_freq`, `gcda_occs` and `wt`. `rmq_freq` and `gcda_occs` need a frequency oracle: `rank`, over a
 wavelet tree on the document array, which is then also their backend; or `doc_isa`, the
 per-document inverse suffix arrays over a differential suffix array (their backend), whose grammars
 sample every `block_size` positions.

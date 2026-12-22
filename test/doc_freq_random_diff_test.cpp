@@ -26,6 +26,7 @@
 #include "dret/doc_freq/oracle.h"
 #include "dret/doc_freq/gcda_occs_core.h"
 #include "dret/doc_freq/rmq_core.h"
+#include "dret/doc_freq/wavelet_core.h"
 #include "dret/doc_list/doc_list_brute_backend.h"
 #include "dret/doc_freq/gcda_counts.h"
 #include "dret/doc_list/doc_list_gcda.h"
@@ -107,6 +108,8 @@ struct GcdaOccsIsa : Kind<dret::freq::DocFreqIdxGCDAOccs<S, A, RC, DSA, Isa>> {
   static Index Make(S t_storage) { return Index(t_storage, 4u); }
 };
 
+struct WaveletAlone : Kind<dret::freq::DocFreqIdxWT<S, A, RC>> {};
+
 using Kinds = testing::Types<RmqWT<Cores::Sada>,
                              RmqWT<Cores::Ilcp>,
                              RmqWT<Cores::Cilcp>,
@@ -116,7 +119,8 @@ using Kinds = testing::Types<RmqWT<Cores::Sada>,
                              GCDA,
                              BruteDA,
                              GcdaOccsWT,
-                             GcdaOccsIsa>;
+                             GcdaOccsIsa,
+                             WaveletAlone>;
 
 template <typename TKind>
 class DocFreqRandomDiffTest : public BaseConfigTests<8> {

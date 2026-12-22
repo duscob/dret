@@ -28,6 +28,7 @@
 #include "dret/backend/wavelet_da.h"
 #include "dret/doc_freq/gcda_occs_core.h"
 #include "dret/doc_freq/rmq_core.h"
+#include "dret/doc_freq/wavelet_core.h"
 #include "dret/doc_list/doc_list_brute.h"
 #include "dret/doc_list/doc_list_brute_backend.h"
 #include "dret/doc_freq/gcda_counts.h"
@@ -93,6 +94,7 @@ struct GcdaOccsWT : Kind<dret::freq::DocFreqIdxGCDAOccs<S, A, RC, WT, Rank>> {};
 struct GcdaOccsIsa : Kind<dret::freq::DocFreqIdxGCDAOccs<S, A, RC, DSA, Isa>> {
   static Index Make(S t_storage) { return Index(t_storage, 16u); }
 };
+struct WaveletAlone : Kind<dret::freq::DocFreqIdxWT<S, A, RC>> {};
 struct SadaWT : RmqWT<Cores::Sada> {};
 struct IlcpWT : RmqWT<Cores::Ilcp> {};
 struct CilcpWT : RmqWT<Cores::Cilcp> {};
@@ -117,7 +119,8 @@ using Kinds = testing::Types<BruteRI,
                              IlcpIsa,
                              CilcpIsa,
                              GcdaOccsWT,
-                             GcdaOccsIsa>;
+                             GcdaOccsIsa,
+                             WaveletAlone>;
 
 using Freqs = std::map<std::size_t, std::size_t>;
 

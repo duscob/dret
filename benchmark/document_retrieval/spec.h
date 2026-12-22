@@ -223,8 +223,12 @@ struct GCDAOccsSweep {
   std::vector<std::uint32_t> block_size{256};
 };
 
+// The wavelet tree on the document array alone (dret/doc_freq/wavelet_core.h). No axes.
+struct WTSweep {};
+
 using FamilySweep = std::variant<GCDASweep, DGCDASweep, SLPNSSweep,
-                                  RMQSweep, PDLSweep, BruteSweep, GCDABackendSweep, RMQFreqSweep, GCDAOccsSweep>;
+                                  RMQSweep, PDLSweep, BruteSweep, GCDABackendSweep, RMQFreqSweep, GCDAOccsSweep,
+                                  WTSweep>;
 
 struct Spec {
   // 0 when the spec does not say (see ParseRmqCore).
@@ -510,6 +514,7 @@ inline FamilySweep ParseFamilyBlock(const nlohmann::json& j, int t_version) {
   if (family == "rmq")     return ParseRMQ(j, t_version);
   if (family == "rmq_freq") return ParseRMQFreq(j, t_version);
   if (family == "gcda_occs") return ParseGCDAOccs(j);
+  if (family == "wt")      return WTSweep{};
   if (family == "pdl")     return ParsePDL(j, t_version);
   if (family == "brute")   return ParseBrute(j);
   if (family == "gcda_backend") return ParseGCDABackend(j, t_version);

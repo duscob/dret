@@ -29,6 +29,7 @@ set(bm_doc_list_family_sources
         document_retrieval/factories/rmq_cilcp_v.cpp
         document_retrieval/factories/rmq_freq.cpp
         document_retrieval/factories/gcda_occs.cpp
+        document_retrieval/factories/wt.cpp
         document_retrieval/factories/pdl.cpp
         document_retrieval/factories/pdl_plain.cpp
         document_retrieval/factories/pdl_rp.cpp

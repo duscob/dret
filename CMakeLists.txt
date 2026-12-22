@@ -94,6 +94,7 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/include/dret/doc_freq/oracle.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_freq/rmq_core.h
         ${PROJECT_SOURCE_DIR}/include/dret/doc_freq/gcda_occs_core.h
+        ${PROJECT_SOURCE_DIR}/include/dret/doc_freq/wavelet_core.h
 
         # doc_list/: document-listing family — all listing index entry points.
         ${PROJECT_SOURCE_DIR}/include/dret/doc_list/doc_list_base.h

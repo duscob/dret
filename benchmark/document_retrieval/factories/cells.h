@@ -122,6 +122,7 @@ std::vector<Cell> Cells(const spec::RMQSweep& t_sweep);          // rmq.cpp (+ r
 std::vector<Cell> Cells(const spec::PDLSweep& t_sweep);          // pdl.cpp (+ pdl_<codec>.cpp)
 std::vector<Cell> Cells(const spec::RMQFreqSweep& t_sweep);      // rmq_freq.cpp
 std::vector<Cell> Cells(const spec::GCDAOccsSweep& t_sweep);     // gcda_occs.cpp
+std::vector<Cell> Cells(const spec::WTSweep& t_sweep);           // wt.cpp
 
 // Occurrences of a pattern (the width of its range in the r-index), for the per-pattern counters.
 // Loads the r-index on its first call, so it needs the same cache files as Brute-RI. (brute.cpp)

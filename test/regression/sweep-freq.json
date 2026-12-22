@@ -111,6 +111,9 @@
       "block_size": [
         64
       ]
+    },
+    {
+      "family": "wt"
     }
   ]
 }
