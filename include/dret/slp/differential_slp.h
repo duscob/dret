@@ -125,6 +125,7 @@ class DifferentialSLP : public TSLP {
                                                samples_pos_select_);
   }
 
+  // The whole build, ready to store: every field bit-packed.
   void Compute(const sdsl::int_vector<>& da, uint32_t block_size);
 
   // Compute is split so the construct path can cache the bs-independent RePair
@@ -181,6 +182,11 @@ void DifferentialSLP<TSLP, TRoots, TSpanSums, TSamples, TSampleRootsPos, TBV>::C
                                                                                        uint32_t block_size) {
   auto compact_seq = BuildBaseGrammar(da);
   FinishCompute(block_size, compact_seq);
+  // RePair fills the rules at 64 bits each; the other fields are packed as they are filled.
+  auto bit_compress = [](auto& v) {
+    if constexpr (std::is_same_v<std::decay_t<decltype(v)>, sdsl::int_vector<>>) sdsl::util::bit_compress(v);
+  };
+  static_cast<TSLP&>(*this) = TSLP(static_cast<const TSLP&>(*this), bit_compress, bit_compress);
 }
 
 // Steps 1-2: diff-encode the DA and RePair it into the TSLP base. bs-independent.

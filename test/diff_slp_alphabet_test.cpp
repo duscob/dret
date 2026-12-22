@@ -116,6 +116,22 @@ TEST(DiffSLPAlphabet, DenseAlphabetGivesTheSequence) {
   }
 }
 
+// Compute gives the structure the indexes store: every field at the width of its largest value.
+TEST(DiffSLPAlphabet, ComputePacksEveryField) {
+  const auto sa = RepetitiveSA(40, 300, 20261222);
+  DSLP dslp;
+  dslp.Compute(sa, 16);
+  ExpectSequence(dslp, sa);
+  auto expect_packed = [](const sdsl::int_vector<>& t_v, const char* t_name) {
+    EXPECT_EQ(t_v.width(), sdsl::bits::hi(*std::max_element(t_v.begin(), t_v.end())) + 1) << t_name;
+  };
+  expect_packed(dslp.GetRules(), "rules");
+  expect_packed(dslp.GetRulesLengths(), "lengths");
+  expect_packed(dslp.GetRoots(), "roots");
+  expect_packed(dslp.GetSpanSums(), "span sums");
+  expect_packed(dslp.GetSamples(), "samples");
+}
+
 TEST(DiffSLPAlphabet, TooManyDistinctSymbolsThrows) {
   const auto sa = RepetitiveSA(4, 50, 3);
   DSLP dslp;
