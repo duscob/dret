@@ -52,6 +52,7 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/include/dret/fields.h
         ${PROJECT_SOURCE_DIR}/include/dret/construct_base.h
         ${PROJECT_SOURCE_DIR}/include/dret/size_report.h
+        ${PROJECT_SOURCE_DIR}/include/dret/adaptive_bv.h
         ${PROJECT_SOURCE_DIR}/include/dret/collection.h
         ${PROJECT_SOURCE_DIR}/include/dret/sink.h
 
@@ -195,6 +196,7 @@ if (dret_build_tests)
     cxx_test_with_flags_and_args(stream_roundtrip_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/stream_roundtrip_test.cpp)
     cxx_test_with_flags_and_args(doc_freq_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_test.cpp)
     cxx_test_with_flags_and_args(reversed_view_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/reversed_view_test.cpp)
+    cxx_test_with_flags_and_args(adaptive_bv_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/adaptive_bv_test.cpp)
     cxx_test_with_flags_and_args(doc_freq_random_diff_test "" "${test_LIBS}" "" ${PROJECT_SOURCE_DIR}/test/doc_freq_random_diff_test.cpp)
 endif ()
 

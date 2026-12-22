@@ -103,20 +103,12 @@ using SadaCore = dret::rmq::SadaCore<TStorage,
                                       TGetDoc>;
 
 template <typename TStorage, typename TGetDoc = GetDocDA<TStorage>>
-using IlcpCore = dret::rmq::IlcpCore<TStorage,
-                                      kWidth,
-                                      sdsl::sd_vector<>,
-                                      sdsl::rmq_succinct_sct<true>,
-                                      sdsl::sd_vector<>,
-                                      TGetDoc>;
+using IlcpCore =
+    dret::rmq::IlcpCore<TStorage, kWidth, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 
 template <typename TStorage, typename TGetDoc = GetDocDA<TStorage>>
-using CilcpCore = dret::rmq::CilcpCore<TStorage,
-                                        kWidth,
-                                        sdsl::sd_vector<>,
-                                        sdsl::rmq_succinct_sct<true>,
-                                        sdsl::sd_vector<>,
-                                        TGetDoc>;
+using CilcpCore =
+    dret::rmq::CilcpCore<TStorage, kWidth, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 
 // The value-rule cores (labelled -V in benchmark output, see axes.h): same runs
 // as the published cores above, plus the array their value-based recursion stop
@@ -149,27 +141,23 @@ using RunValues_IV = sdsl::int_vector<>;   // fixed-width, bit-compressed
 using RunValues_DV = sdsl::dac_vector<>;   // direct access codes (default)
 using RunValues_VV = sdsl::vlc_vector<>;   // variable-length codes
 
-template <typename TStorage,
-          typename TGetDoc = GetDocDA<TStorage>,
-          typename TRunValues = RunValues_DV>
+template <typename TStorage, typename TGetDoc = GetDocDA<TStorage>, typename TRunValues = RunValues_DV>
 using IlcpValueCore = dret::rmq::IlcpValueCore<TStorage,
-                                        kWidth,
-                                        sdsl::sd_vector<>,
-                                        sdsl::rmq_succinct_sct<true>,
-                                        sdsl::sd_vector<>,
-                                        TGetDoc,
-                                        TRunValues>;
+                                               kWidth,
+                                               dret::AdaptiveBV,
+                                               sdsl::rmq_succinct_sct<true>,
+                                               sdsl::sd_vector<>,
+                                               TGetDoc,
+                                               TRunValues>;
 
-template <typename TStorage,
-          typename TGetDoc = GetDocDA<TStorage>,
-          typename TRunValues = RunValues_DV>
+template <typename TStorage, typename TGetDoc = GetDocDA<TStorage>, typename TRunValues = RunValues_DV>
 using CilcpValueCore = dret::rmq::CilcpValueCore<TStorage,
-                                          kWidth,
-                                          sdsl::sd_vector<>,
-                                          sdsl::rmq_succinct_sct<true>,
-                                          sdsl::sd_vector<>,
-                                          TGetDoc,
-                                          TRunValues>;
+                                                 kWidth,
+                                                 dret::AdaptiveBV,
+                                                 sdsl::rmq_succinct_sct<true>,
+                                                 sdsl::sd_vector<>,
+                                                 TGetDoc,
+                                                 TRunValues>;
 
 // Typed-index template alias. Storage and Core are both parametric.
 template <typename TStorage, typename TCore>

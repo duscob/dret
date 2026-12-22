@@ -366,9 +366,9 @@ struct Cores {
   template <typename TGetDoc>
   using Sada = rmq::SadaCore<TStorage, t_width, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
   template <typename TGetDoc>
-  using Ilcp = rmq::IlcpCore<TStorage, t_width, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+  using Ilcp = rmq::IlcpCore<TStorage, t_width, AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
   template <typename TGetDoc>
-  using Cilcp = rmq::CilcpCore<TStorage, t_width, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+  using Cilcp = rmq::CilcpCore<TStorage, t_width, AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 };
 
 // An RMQ frequency index: the r-index for the range, then RmqFreqCore.

@@ -77,7 +77,7 @@ using RMQSadaDSLPCore = dret::rmq::SadaCore<TStorage,
 template <typename TStorage>
 using RMQIlcpSLPCore = dret::rmq::IlcpCore<TStorage,
                                            dret::Alphabet<>::int_width,
-                                           sdsl::sd_vector<>,
+                                           dret::AdaptiveBV,
                                            sdsl::rmq_succinct_sct<true>,
                                            sdsl::sd_vector<>,
                                            RMQGetDocSLP<TStorage>>;
@@ -85,7 +85,7 @@ using RMQIlcpSLPCore = dret::rmq::IlcpCore<TStorage,
 template <typename TStorage>
 using RMQIlcpDSLPCore = dret::rmq::IlcpCore<TStorage,
                                             dret::Alphabet<>::int_width,
-                                            sdsl::sd_vector<>,
+                                            dret::AdaptiveBV,
                                             sdsl::rmq_succinct_sct<true>,
                                             sdsl::sd_vector<>,
                                             RMQGetDocDSLP<TStorage>>;
@@ -93,18 +93,18 @@ using RMQIlcpDSLPCore = dret::rmq::IlcpCore<TStorage,
 template <typename TStorage>
 using RMQCilcpSLPCore = dret::rmq::CilcpCore<TStorage,
                                              dret::Alphabet<>::int_width,
-                                             sdsl::sd_vector<>,
+                                             dret::AdaptiveBV,
                                              sdsl::rmq_succinct_sct<true>,
                                              sdsl::sd_vector<>,
                                              RMQGetDocSLP<TStorage>>;
 
 template <typename TStorage>
 using RMQCilcpDSLPCore = dret::rmq::CilcpCore<TStorage,
-                                             dret::Alphabet<>::int_width,
-                                             sdsl::sd_vector<>,
-                                             sdsl::rmq_succinct_sct<true>,
-                                             sdsl::sd_vector<>,
-                                             RMQGetDocDSLP<TStorage>>;
+                                              dret::Alphabet<>::int_width,
+                                              dret::AdaptiveBV,
+                                              sdsl::rmq_succinct_sct<true>,
+                                              sdsl::sd_vector<>,
+                                              RMQGetDocDSLP<TStorage>>;
 
 template <typename TStorage>
 using RMQSadaSLPNSCore = dret::rmq::SadaCore<TStorage,
@@ -115,19 +115,19 @@ using RMQSadaSLPNSCore = dret::rmq::SadaCore<TStorage,
 
 template <typename TStorage>
 using RMQIlcpSLPNSCore = dret::rmq::IlcpCore<TStorage,
-                                              dret::Alphabet<>::int_width,
-                                              sdsl::sd_vector<>,
-                                              sdsl::rmq_succinct_sct<true>,
-                                              sdsl::sd_vector<>,
-                                              RMQGetDocSLP_NS<TStorage>>;
+                                             dret::Alphabet<>::int_width,
+                                             dret::AdaptiveBV,
+                                             sdsl::rmq_succinct_sct<true>,
+                                             sdsl::sd_vector<>,
+                                             RMQGetDocSLP_NS<TStorage>>;
 
 template <typename TStorage>
 using RMQCilcpSLPNSCore = dret::rmq::CilcpCore<TStorage,
-                                                dret::Alphabet<>::int_width,
-                                                sdsl::sd_vector<>,
-                                                sdsl::rmq_succinct_sct<true>,
-                                                sdsl::sd_vector<>,
-                                                RMQGetDocSLP_NS<TStorage>>;
+                                               dret::Alphabet<>::int_width,
+                                               dret::AdaptiveBV,
+                                               sdsl::rmq_succinct_sct<true>,
+                                               sdsl::sd_vector<>,
+                                               RMQGetDocSLP_NS<TStorage>>;
 
 template <typename TStorage>
 using RMQSadaSLPNSRawCore = dret::rmq::SadaCore<TStorage,
@@ -138,19 +138,19 @@ using RMQSadaSLPNSRawCore = dret::rmq::SadaCore<TStorage,
 
 template <typename TStorage>
 using RMQIlcpSLPNSRawCore = dret::rmq::IlcpCore<TStorage,
-                                                 dret::Alphabet<>::int_width,
-                                                 sdsl::sd_vector<>,
-                                                 sdsl::rmq_succinct_sct<true>,
-                                                 sdsl::sd_vector<>,
-                                                 RMQGetDocSLP_NS_Raw<TStorage>>;
+                                                dret::Alphabet<>::int_width,
+                                                dret::AdaptiveBV,
+                                                sdsl::rmq_succinct_sct<true>,
+                                                sdsl::sd_vector<>,
+                                                RMQGetDocSLP_NS_Raw<TStorage>>;
 
 template <typename TStorage>
 using RMQCilcpSLPNSRawCore = dret::rmq::CilcpCore<TStorage,
-                                                   dret::Alphabet<>::int_width,
-                                                   sdsl::sd_vector<>,
-                                                   sdsl::rmq_succinct_sct<true>,
-                                                   sdsl::sd_vector<>,
-                                                   RMQGetDocSLP_NS_Raw<TStorage>>;
+                                                  dret::Alphabet<>::int_width,
+                                                  dret::AdaptiveBV,
+                                                  sdsl::rmq_succinct_sct<true>,
+                                                  sdsl::sd_vector<>,
+                                                  RMQGetDocSLP_NS_Raw<TStorage>>;
 
 template <typename TStorage>
 using RMQSadaSLPNSDVCore = dret::rmq::SadaCore<TStorage,
@@ -161,19 +161,19 @@ using RMQSadaSLPNSDVCore = dret::rmq::SadaCore<TStorage,
 
 template <typename TStorage>
 using RMQIlcpSLPNSDVCore = dret::rmq::IlcpCore<TStorage,
-                                                dret::Alphabet<>::int_width,
-                                                sdsl::sd_vector<>,
-                                                sdsl::rmq_succinct_sct<true>,
-                                                sdsl::sd_vector<>,
-                                                RMQGetDocSLP_NS_DV<TStorage>>;
+                                               dret::Alphabet<>::int_width,
+                                               dret::AdaptiveBV,
+                                               sdsl::rmq_succinct_sct<true>,
+                                               sdsl::sd_vector<>,
+                                               RMQGetDocSLP_NS_DV<TStorage>>;
 
 template <typename TStorage>
 using RMQCilcpSLPNSDVCore = dret::rmq::CilcpCore<TStorage,
-                                                  dret::Alphabet<>::int_width,
-                                                  sdsl::sd_vector<>,
-                                                  sdsl::rmq_succinct_sct<true>,
-                                                  sdsl::sd_vector<>,
-                                                  RMQGetDocSLP_NS_DV<TStorage>>;
+                                                 dret::Alphabet<>::int_width,
+                                                 dret::AdaptiveBV,
+                                                 sdsl::rmq_succinct_sct<true>,
+                                                 sdsl::sd_vector<>,
+                                                 RMQGetDocSLP_NS_DV<TStorage>>;
 
 template <typename TStorage>
 using RMQSadaSLPNSVVCore = dret::rmq::SadaCore<TStorage,
@@ -184,19 +184,19 @@ using RMQSadaSLPNSVVCore = dret::rmq::SadaCore<TStorage,
 
 template <typename TStorage>
 using RMQIlcpSLPNSVVCore = dret::rmq::IlcpCore<TStorage,
-                                                dret::Alphabet<>::int_width,
-                                                sdsl::sd_vector<>,
-                                                sdsl::rmq_succinct_sct<true>,
-                                                sdsl::sd_vector<>,
-                                                RMQGetDocSLP_NS_VV<TStorage>>;
+                                               dret::Alphabet<>::int_width,
+                                               dret::AdaptiveBV,
+                                               sdsl::rmq_succinct_sct<true>,
+                                               sdsl::sd_vector<>,
+                                               RMQGetDocSLP_NS_VV<TStorage>>;
 
 template <typename TStorage>
 using RMQCilcpSLPNSVVCore = dret::rmq::CilcpCore<TStorage,
-                                                  dret::Alphabet<>::int_width,
-                                                  sdsl::sd_vector<>,
-                                                  sdsl::rmq_succinct_sct<true>,
-                                                  sdsl::sd_vector<>,
-                                                  RMQGetDocSLP_NS_VV<TStorage>>;
+                                                 dret::Alphabet<>::int_width,
+                                                 dret::AdaptiveBV,
+                                                 sdsl::rmq_succinct_sct<true>,
+                                                 sdsl::sd_vector<>,
+                                                 RMQGetDocSLP_NS_VV<TStorage>>;
 
 // RMQ × RLCSA cores are intentionally NOT defined here: RLCSA's GSA-style SA
 // ordering doesn't match dret's SA ordering, so SADA/ILCP's RMQ recursion
@@ -723,10 +723,18 @@ TEST_F(RMQSLPCacheReuseTest, rmq_bare_diff_sweeps_block_size) {
   using TCount = RMQCountIdx<S>;
   using Sada = dret::rmq::SadaCore<S, dret::Alphabet<>::int_width, sdsl::rmq_succinct_sct<true>,
                                      sdsl::sd_vector<>, TGetDoc>;
-  using Ilcp = dret::rmq::IlcpCore<S, dret::Alphabet<>::int_width, sdsl::sd_vector<>,
-                                     sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
-  using Cilcp = dret::rmq::CilcpCore<S, dret::Alphabet<>::int_width, sdsl::sd_vector<>,
-                                       sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+  using Ilcp = dret::rmq::IlcpCore<S,
+                                   dret::Alphabet<>::int_width,
+                                   dret::AdaptiveBV,
+                                   sdsl::rmq_succinct_sct<true>,
+                                   sdsl::sd_vector<>,
+                                   TGetDoc>;
+  using Cilcp = dret::rmq::CilcpCore<S,
+                                     dret::Alphabet<>::int_width,
+                                     dret::AdaptiveBV,
+                                     sdsl::rmq_succinct_sct<true>,
+                                     sdsl::sd_vector<>,
+                                     TGetDoc>;
 
   auto check = [&]<typename TCore>(std::uint32_t bs, const char* core_name) {
     TCore core(std::ref(storage_), bs, 0.0f);
@@ -752,8 +760,12 @@ TEST_F(RMQSLPCacheReuseTest, rmq_bare_diff_reuses_gcda_nolists_grammar) {
   using S = ExternalGenericStorage;
   using TDiff = dret::DifferentialSLP<grammar::SLP<sdsl::int_vector<>, sdsl::int_vector<>>>;
   using TGetDoc = dret::backend::BareGrammar<S, dret::Alphabet<>::int_width, TDiff>;
-  using Cilcp = dret::rmq::CilcpCore<S, dret::Alphabet<>::int_width, sdsl::sd_vector<>,
-                                       sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+  using Cilcp = dret::rmq::CilcpCore<S,
+                                     dret::Alphabet<>::int_width,
+                                     dret::AdaptiveBV,
+                                     sdsl::rmq_succinct_sct<true>,
+                                     sdsl::sd_vector<>,
+                                     TGetDoc>;
 
   dret::DocListIdxSLP<S, dret::Alphabet<>, RMQCountIdx<S>, TDiff> nolists(std::ref(storage_));
   construct(nolists, config_);
@@ -1148,10 +1160,18 @@ TEST_F(ComponentSweepTest, nolists_and_rmq_backends_grid) {
   nolists.template operator()<TSLP>("nolists-plain", dret::kDiffBlockSize);
 
   using TGetDocDiff = dret::backend::BareGrammar<S, dret::Alphabet<>::int_width, TDiff>;
-  using CilcpDiff = dret::rmq::CilcpCore<S, dret::Alphabet<>::int_width, sdsl::sd_vector<>,
-                                           sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDocDiff>;
-  using IlcpSLP = dret::rmq::IlcpCore<S, dret::Alphabet<>::int_width, sdsl::sd_vector<>,
-                                        sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, RMQGetDocSLP<S>>;
+  using CilcpDiff = dret::rmq::CilcpCore<S,
+                                         dret::Alphabet<>::int_width,
+                                         dret::AdaptiveBV,
+                                         sdsl::rmq_succinct_sct<true>,
+                                         sdsl::sd_vector<>,
+                                         TGetDocDiff>;
+  using IlcpSLP = dret::rmq::IlcpCore<S,
+                                      dret::Alphabet<>::int_width,
+                                      dret::AdaptiveBV,
+                                      sdsl::rmq_succinct_sct<true>,
+                                      sdsl::sd_vector<>,
+                                      RMQGetDocSLP<S>>;
   auto rmq = [&]<typename TCore>(const std::string& name, std::uint32_t b, float sf) {
     Cell(name + " b=" + std::to_string(b) + " sf=" + std::to_string(sf),
          [&](dret::Config& cfg, sri::GenericStorage& st) {

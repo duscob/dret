@@ -30,12 +30,13 @@
 #include "sr-index/r_index.h"
 #include "sr-index/sr_index.h"
 
+#include "dret/adaptive_bv.h"
 #include "dret/backend/da.h"
 #include "dret/collection.h"
 #include "dret/config.h"
 #include "dret/construct_base.h"
-#include "dret/doc_list/doc_list_base.h"
 #include "dret/doc_list/doc_index.h"
+#include "dret/doc_list/doc_list_base.h"
 #include "dret/fields.h"
 #include "dret/index_base.h"
 #include "dret/rmq/doc_list_rmq_scheme.h"
@@ -547,7 +548,7 @@ class IlcpLikeCore
 
 template <typename TStorage = GenericStorage,
           uint8_t t_width = 8,
-          typename TBvRunHeads = sdsl::sd_vector<>,
+          typename TBvRunHeads = AdaptiveBV,
           typename TRMQ = sdsl::rmq_succinct_sct<true>,
           typename TBvDocEnds = sdsl::sd_vector<>,
           typename TGetDoc = backend::PlainDA<TStorage, t_width>>
@@ -555,7 +556,7 @@ using IlcpCore = IlcpLikeCore<IlcpPartition::ILCP, TStorage, t_width, TBvRunHead
 
 template <typename TStorage = GenericStorage,
           uint8_t t_width = 8,
-          typename TBvRunHeads = sdsl::sd_vector<>,
+          typename TBvRunHeads = AdaptiveBV,
           typename TRMQ = sdsl::rmq_succinct_sct<true>,
           typename TBvDocEnds = sdsl::sd_vector<>,
           typename TGetDoc = backend::PlainDA<TStorage, t_width>>
@@ -703,21 +704,23 @@ class IlcpLikeValueCore
 
 template <typename TStorage = GenericStorage,
           uint8_t t_width = 8,
-          typename TBvRunHeads = sdsl::sd_vector<>,
+          typename TBvRunHeads = AdaptiveBV,
           typename TRMQ = sdsl::rmq_succinct_sct<true>,
           typename TBvDocEnds = sdsl::sd_vector<>,
           typename TGetDoc = backend::PlainDA<TStorage, t_width>,
           typename TRunValues = sdsl::dac_vector<>>
-using IlcpValueCore = IlcpLikeValueCore<IlcpPartition::ILCP, TStorage, t_width, TBvRunHeads, TRMQ, TBvDocEnds, TGetDoc, TRunValues>;
+using IlcpValueCore =
+    IlcpLikeValueCore<IlcpPartition::ILCP, TStorage, t_width, TBvRunHeads, TRMQ, TBvDocEnds, TGetDoc, TRunValues>;
 
 template <typename TStorage = GenericStorage,
           uint8_t t_width = 8,
-          typename TBvRunHeads = sdsl::sd_vector<>,
+          typename TBvRunHeads = AdaptiveBV,
           typename TRMQ = sdsl::rmq_succinct_sct<true>,
           typename TBvDocEnds = sdsl::sd_vector<>,
           typename TGetDoc = backend::PlainDA<TStorage, t_width>,
           typename TRunValues = sdsl::dac_vector<>>
-using CilcpValueCore = IlcpLikeValueCore<IlcpPartition::CILCP, TStorage, t_width, TBvRunHeads, TRMQ, TBvDocEnds, TGetDoc, TRunValues>;
+using CilcpValueCore =
+    IlcpLikeValueCore<IlcpPartition::CILCP, TStorage, t_width, TBvRunHeads, TRMQ, TBvDocEnds, TGetDoc, TRunValues>;
 
 //~~~~~~~
 // DocListIdxRMQ
@@ -752,8 +755,11 @@ void StoreRunHeadsAndRMQ(Config& t_config,
   typename TBvRunHeads::select_1_type select(&run_heads);
   sdsl::store_to_cache(select, t_key_run_heads, t_config, true);
 
-  TRMQ rmq(&t_run_values);
-  sdsl::store_to_cache(rmq, t_key_rmq, t_config, true);
+  // It does not depend on the encoding of the run heads: one built with another encoding serves.
+  if (!sdsl::cache_file_exists<TRMQ>(t_key_rmq, t_config)) {
+    TRMQ rmq(&t_run_values);
+    sdsl::store_to_cache(rmq, t_key_rmq, t_config, true);
+  }
 }
 
 // Build the CILCP* run partition of Definition 1 in Cobas, Makinen and Rossi

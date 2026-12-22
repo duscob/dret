@@ -148,13 +148,15 @@ using GDDiff = dret::backend::BareGrammar<S, kW, TBareDiff>;
 using GDSAPhi = dret::backend::SAPhi<S, kW>;
 
 template <typename TGetDoc>
-using Ilcp = dret::rmq::IlcpCore<S, kW, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+using Ilcp = dret::rmq::IlcpCore<S, kW, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 template <typename TGetDoc>
-using Cilcp = dret::rmq::CilcpCore<S, kW, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+using Cilcp = dret::rmq::CilcpCore<S, kW, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 template <typename TGetDoc>
-using IlcpV = dret::rmq::IlcpValueCore<S, kW, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+using IlcpV =
+    dret::rmq::IlcpValueCore<S, kW, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 template <typename TGetDoc>
-using CilcpV = dret::rmq::CilcpValueCore<S, kW, sdsl::sd_vector<>, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
+using CilcpV =
+    dret::rmq::CilcpValueCore<S, kW, dret::AdaptiveBV, sdsl::rmq_succinct_sct<true>, sdsl::sd_vector<>, TGetDoc>;
 
 using RandomDiffTypes = ::testing::Types<
     dret::rmq::DocListIdxRMQ<ExternalGenericStorage, dret::Alphabet<>,
