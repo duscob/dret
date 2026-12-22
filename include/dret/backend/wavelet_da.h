@@ -3,7 +3,7 @@
 //
 // The document array in a wavelet tree, as a backend (backend/backend.h) that also counts: Rank(i, d),
 // the occurrences of d in DA[0, i). Document frequencies use it (doc_freq/oracle.h): a document's
-// frequency in [l, r] is Rank(r + 1, d) - Rank(l, d). The 2020 frequency code's WT-DA, sdsl::wt_ap.
+// frequency in [sp, ep) is Rank(ep, d) - Rank(sp, d). The 2020 frequency code's WT-DA, sdsl::wt_ap.
 //
 
 #pragma once

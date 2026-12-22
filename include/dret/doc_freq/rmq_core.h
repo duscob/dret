@@ -1,9 +1,12 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
-// Document frequencies with the RMQ cores (SADA, ILCP, CILCP), as the 2020 frequency code computed
-// them: the leftmost and the rightmost position of each document in the range, and a frequency oracle
-// (oracle.h) that turns the two into the document's frequency.
+// Document frequencies with the RMQ cores (SADA, ILCP, CILCP) and a frequency oracle (oracle.h).
+//
+// With an oracle that needs the document alone (the wavelet tree's rank), the published listing core lists
+// the documents and the oracle counts each: nothing else is stored. With one that needs the extremes (the
+// document ISAs), the core finds the leftmost and the rightmost position of each document in the range, as
+// the 2020 frequency code did, for either oracle:
 //
 // The leftmost positions come from the published listing core itself (doc_list/doc_list_rmq.h): its
 // marking traversal reports each document from its first occurrence in the range, and hands the
@@ -37,6 +40,7 @@
 #include "dret/doc_freq/oracle.h"
 #include "dret/doc_list/distinct_docs.h"
 #include "dret/doc_list/doc_list_rmq.h"
+#include "dret/doc_list/list_sink.h"
 #include "dret/fields.h"
 #include "dret/index_base.h"
 #include "dret/size_report.h"
@@ -178,7 +182,15 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
   using Base = IndexBaseWithExternalStorage<TStorage, t_width>;
   using typename Base::size_type;
   using Left = TCoreOf<TBackend>;
-  using Right = TCoreOf<ReversedView<TBackend, TStorage, t_width>>;
+  // The reversed core, only for an oracle that takes the rightmost positions.
+  static constexpr bool kExtremes = TOracle::kExtremes;
+  struct NoRight {
+    NoRight() = default;
+    explicit NoRight(const TStorage&) {}
+  };
+  using Right = typename std::conditional_t<kExtremes,
+                                            std::type_identity<TCoreOf<ReversedView<TBackend, TStorage, t_width>>>,
+                                            std::type_identity<NoRight>>::type;
 
   // t_block_size: the sample spacing of the grammars the backend and the oracle keep, when they keep one
   // (backend::DiffSA, DocIsaOracle); the others ignore it.
@@ -202,20 +214,28 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
   void QueryFreq(std::size_t t_sp, std::size_t t_ep, std::size_t t_m, TSink& t_sink) const {
     if (t_sp >= t_ep) return;
     const auto& backend = left_.get_doc_policy();
-    const std::size_t n = backend.size();
+    if constexpr (!kExtremes) {
+      auto count = [this, &backend, &t_sink, t_sp, t_ep](std::size_t d) {
+        t_sink.Weighted(d, oracle_.Freq(backend, d, t_sp, t_ep));
+      };
+      ListSink documents(left_.n_doc(), count);
+      left_.Query(t_sp, t_ep, t_m, documents);
+    } else {
+      const std::size_t n = backend.size();
 
-    internal::ExtremesSink leftmost(left_.n_doc());
-    left_.Query(t_sp, t_ep, t_m, leftmost);
-    right_.get_doc_policy().Bind(&backend, n);
-    internal::ExtremesSink rightmost(left_.n_doc());
-    // [sp, ep) with sp >= 1 is [n - ep + 1, n - sp + 1) reversed.
-    right_.Query(n - t_ep + 1, n - t_sp + 1, t_m, rightmost);
+      internal::ExtremesSink leftmost(left_.n_doc());
+      left_.Query(t_sp, t_ep, t_m, leftmost);
+      right_.get_doc_policy().Bind(&backend, n);
+      internal::ExtremesSink rightmost(left_.n_doc());
+      // [sp, ep) with sp >= 1 is [n - ep + 1, n - sp + 1) reversed.
+      right_.Query(n - t_ep + 1, n - t_sp + 1, t_m, rightmost);
 
-    const auto& l = leftmost.Sorted();
-    const auto& r = rightmost.Sorted();
-    for (std::size_t i = 0; i < l.size() && i < r.size(); ++i) {
-      const auto d = l[i].first;
-      t_sink.Weighted(d, oracle_.Freq(backend, d, l[i].second, n - r[i].second));
+      const auto& l = leftmost.Sorted();
+      const auto& r = rightmost.Sorted();
+      for (std::size_t i = 0; i < l.size() && i < r.size(); ++i) {
+        const auto d = l[i].first;
+        t_sink.Weighted(d, oracle_.Freq(backend, d, l[i].second, n - r[i].second));
+      }
     }
   }
 
@@ -223,15 +243,17 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
 
   void load(Config t_config) override {
     left_.load(t_config);
-    auto right_config = t_config;
-    right_config.keys = RightKeys(t_config.keys);
-    right_.load(right_config);
+    if constexpr (kExtremes) {
+      auto right_config = t_config;
+      right_config.keys = RightKeys(t_config.keys);
+      right_.load(right_config);
+    }
     oracle_.load(t_config);
   }
 
   void load(std::istream& t_in, const JSON& t_keys) override {
     left_.load(t_in, t_keys);
-    right_.load(t_in, RightKeys(t_keys));
+    if constexpr (kExtremes) right_.load(t_in, RightKeys(t_keys));
     oracle_.load(t_in, t_keys);
   }
 
@@ -240,7 +262,7 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
   size_type serialize(std::ostream& t_out, sdsl::structure_tree_node* t_v, const std::string& t_name) const override {
     auto child = sdsl::structure_tree::add_child(t_v, t_name, sdsl::util::class_name(*this));
     size_type written = left_.serialize(t_out, child, "left");
-    written += right_.serialize(t_out, child, "right");
+    if constexpr (kExtremes) written += right_.serialize(t_out, child, "right");
     written += oracle_.serialize(t_out, child, "oracle");
     sdsl::structure_tree::add_size(child, written);
     return written;
@@ -249,7 +271,8 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
   SizeReport GetSizeReport() const {
     SizeReport r;
     for (const auto& [name, bytes] : left_.GetSizeReport()) append(r, name, bytes);
-    for (const auto& [name, bytes] : right_.GetSizeReport()) append(r, "rev_" + name, bytes);
+    if constexpr (kExtremes)
+      for (const auto& [name, bytes] : right_.GetSizeReport()) append(r, "rev_" + name, bytes);
     for (const auto& [name, bytes] : oracle_.GetSizeReport()) append(r, "oracle_" + name, bytes);
     return r;
   }
@@ -278,9 +301,9 @@ class RmqFreqCore : public IndexBaseWithExternalStorage<TStorage, t_width> {
   TOracle oracle_;
 };
 
-// The listing core's structures; the reversed document array (and the reversed forward ILCP array for
-// the ILCP family) under the "_rev" keys; the reversed core's structures, by the listing construction
-// over them; the oracle's.
+// The listing core's structures; for an oracle that takes the extremes, the reversed document array (and the
+// reversed forward ILCP array for the ILCP family) under the "_rev" keys and the reversed core's structures,
+// by the listing construction over them; the oracle's.
 template <typename TStorage, uint8_t t_width, typename TBackend, template <typename> class TCoreOf, typename TOracle>
 void construct(RmqFreqCore<TStorage, t_width, TBackend, TCoreOf, TOracle>& t_core, Config& t_config) {
   using Core = RmqFreqCore<TStorage, t_width, TBackend, TCoreOf, TOracle>;
@@ -289,41 +312,43 @@ void construct(RmqFreqCore<TStorage, t_width, TBackend, TCoreOf, TOracle>& t_cor
     construct(left, t_config);
   }
 
-  auto right_config = t_config;
-  right_config.keys = RightKeys(t_config.keys);
-  const auto key_da = t_config.keys[conf::kDA].get<std::string>();
-  const auto key_da_rev = right_config.keys[conf::kDA].get<std::string>();
-  sdsl::int_vector<> da;
-  if (!sdsl::cache_file_exists<sdsl::int_vector<>>(key_da_rev, t_config)) {
-    sdsl::load_from_cache(da, key_da, t_config, true);
-    // Position 0, the terminator's, stays first; position i >= 1 goes to n - i.
-    sdsl::int_vector<> rev(da.size(), 0, da.width());
-    rev[0] = da[0];
-    for (std::size_t i = 1; i < da.size(); ++i) rev[da.size() - i] = da[i];
-    sdsl::store_to_cache(rev, key_da_rev, t_config, true);
-  }
-  if constexpr (IsIlcpFamily<typename Core::Left>::value) {
-    const auto key_ilcp_rev = right_config.keys[conf::kIlcpArray].get<std::string>();
-    if (!sdsl::cache_file_exists<sdsl::int_vector<>>(key_ilcp_rev, t_config)) {
-      if (da.empty()) sdsl::load_from_cache(da, key_da, t_config, true);
-      const auto bwd = rmq::internal::LoadOrComputeIlcp<t_width>(t_config, ReadNDoc<t_width>(t_config));
-      // The forward ILCP at i is the backward ILCP at the next position of the same document (0 when
-      // there is none); stored reversed.
-      sdsl::int_vector<> rev(bwd.size(), 0, bwd.width());
-      constexpr std::size_t kNone = static_cast<std::size_t>(-1);
-      std::vector<std::size_t> next;
-      for (std::size_t i = da.size(); i-- > 0;) {
-        const std::size_t d = da[i];
-        if (d >= next.size()) next.resize(d + 1, kNone);
-        if (i > 0) rev[da.size() - i] = next[d] != kNone ? bwd[next[d]] : 0;
-        next[d] = i;
-      }
-      sdsl::store_to_cache(rev, key_ilcp_rev, t_config, true);
+  if constexpr (Core::kExtremes) {
+    auto right_config = t_config;
+    right_config.keys = RightKeys(t_config.keys);
+    const auto key_da = t_config.keys[conf::kDA].get<std::string>();
+    const auto key_da_rev = right_config.keys[conf::kDA].get<std::string>();
+    sdsl::int_vector<> da;
+    if (!sdsl::cache_file_exists<sdsl::int_vector<>>(key_da_rev, t_config)) {
+      sdsl::load_from_cache(da, key_da, t_config, true);
+      // Position 0, the terminator's, stays first; position i >= 1 goes to n - i.
+      sdsl::int_vector<> rev(da.size(), 0, da.width());
+      rev[0] = da[0];
+      for (std::size_t i = 1; i < da.size(); ++i) rev[da.size() - i] = da[i];
+      sdsl::store_to_cache(rev, key_da_rev, t_config, true);
     }
-  }
-  {
-    auto right = t_core.right();
-    construct(right, right_config);
+    if constexpr (IsIlcpFamily<typename Core::Left>::value) {
+      const auto key_ilcp_rev = right_config.keys[conf::kIlcpArray].get<std::string>();
+      if (!sdsl::cache_file_exists<sdsl::int_vector<>>(key_ilcp_rev, t_config)) {
+        if (da.empty()) sdsl::load_from_cache(da, key_da, t_config, true);
+        const auto bwd = rmq::internal::LoadOrComputeIlcp<t_width>(t_config, ReadNDoc<t_width>(t_config));
+        // The forward ILCP at i is the backward ILCP at the next position of the same document (0 when
+        // there is none); stored reversed.
+        sdsl::int_vector<> rev(bwd.size(), 0, bwd.width());
+        constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+        std::vector<std::size_t> next;
+        for (std::size_t i = da.size(); i-- > 0;) {
+          const std::size_t d = da[i];
+          if (d >= next.size()) next.resize(d + 1, kNone);
+          if (i > 0) rev[da.size() - i] = next[d] != kNone ? bwd[next[d]] : 0;
+          next[d] = i;
+        }
+        sdsl::store_to_cache(rev, key_ilcp_rev, t_config, true);
+      }
+    }
+    {
+      auto right = t_core.right();
+      construct(right, right_config);
+    }
   }
   {
     auto oracle = t_core.oracle();

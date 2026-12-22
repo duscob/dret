@@ -1,22 +1,27 @@
 //
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 11/25/26.
 //
-// Frequency oracles: the frequency of a document in a suffix-array range from the leftmost and the
-// rightmost position the document has in it. A pattern's occurrences in a document are contiguous in
-// the document's own suffix array, and the suffix array of the collection orders a document's suffixes
-// as the document's suffix array does (the delimiter sorts below every symbol), so the two extremes
-// bound them. The 2020 frequency code had both:
+// Frequency oracles: the frequency of a listed document in a suffix-array range [sp, ep).
 //
-//   WtRankOracle   Rank(r + 1, d) - Rank(l, d), from a backend that counts (backend::WaveletDA)
-//   DocIsaOracle   |ISA_d(SA[l]) - ISA_d(SA[r])| + 1, with the per-document inverse suffix arrays in a
-//                  differential grammar, by text position, and SA[] from a backend that locates
-//                  (backend::DiffSA)
+//   WtRankOracle   Rank(ep, d) - Rank(sp, d), from a backend that counts (backend::WaveletDA). It needs
+//                  the document alone, so the cores only list the documents of the range for it.
+//   DocIsaOracle   |ISA_d(SA[l]) - ISA_d(SA[r])| + 1, from the leftmost and the rightmost position l <= r
+//                  of d in the range, with the per-document inverse suffix arrays in a differential
+//                  grammar, by text position, and SA[] from a backend that locates (backend::DiffSA). A
+//                  pattern's occurrences in a document are contiguous in the document's own suffix array,
+//                  and the suffix array of the collection orders a document's suffixes as the document's
+//                  suffix array does (the delimiter sorts below every symbol), so the two extremes bound
+//                  them.
 //
-// An oracle is a component (it loads, serializes and sizes what it stores) with
+// The 2020 frequency code had both, and found the two extremes for the rank too, which does not need them.
 //
-//   Freq(backend, d, l, r)   the frequency of d, whose leftmost and rightmost positions are l <= r
+// An oracle is a component (it loads, serializes and sizes what it stores) with a construct(oracle, config)
+// and
 //
-// and a construct(oracle, config).
+//   kExtremes                whether it takes the extremes; the cores store what finds the rightmost
+//                            positions only for an oracle that does
+//   Freq(backend, d, l, r)   the frequency of d: with kExtremes, [l, r] are its leftmost and rightmost
+//                            positions; without, [l, r) is the range
 //
 
 #pragma once
@@ -51,9 +56,11 @@ class WtRankOracle : public FieldsComponent<WtRankOracle<TStorage, t_width>, TSt
 
   WtRankOracle() = default;
 
+  static constexpr bool kExtremes = false;
+
   template <typename TBackend>
-  std::size_t Freq(const TBackend& t_backend, std::size_t t_doc, std::size_t t_l, std::size_t t_r) const {
-    return t_backend.Rank(t_r + 1, t_doc) - t_backend.Rank(t_l, t_doc);
+  std::size_t Freq(const TBackend& t_backend, std::size_t t_doc, std::size_t t_sp, std::size_t t_ep) const {
+    return t_backend.Rank(t_ep, t_doc) - t_backend.Rank(t_sp, t_doc);
   }
 
  protected:
@@ -81,6 +88,8 @@ class DocIsaOracle : public FieldsComponent<DocIsaOracle<TStorage, t_width, TDSL
       : Base(t_storage), block_size_(t_block_size) {}
 
   DocIsaOracle() = default;
+
+  static constexpr bool kExtremes = true;
 
   template <typename TBackend>
   std::size_t Freq(const TBackend& t_backend, std::size_t /*t_doc*/, std::size_t t_l, std::size_t t_r) const {
